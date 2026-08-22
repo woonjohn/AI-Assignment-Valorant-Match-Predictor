@@ -95,7 +95,7 @@ with prediction_tab:
         else:
             st.warning(f"**Advantage: Team B** (Team A Win Probability: {prob_pct:.1f}%)")
             
-        st.progress(res['probability'])
+        st.progress(float(res['probability']))
 
 with model_tab:
     st.markdown("### Model Information")
