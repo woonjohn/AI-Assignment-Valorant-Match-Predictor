@@ -1,7 +1,6 @@
 import streamlit as st
 import pandas as pd
-import joblib
-from backend import build_model_input, predict_match_outcome
+from backend import build_model_input, predict_match_outcome, load_all_models, predict_all_models
 
 # ============================================================
 # 1. PAGE CONFIGURATION
@@ -16,21 +15,40 @@ st.set_page_config(
 # 2. RESOURCE LOADING (Cached)
 # ============================================================
 @st.cache_resource
-def load_model(model_path: str):
-    return joblib.load(model_path)
+def get_models():
+    return load_all_models()
 
-# Load the serialized XGBoost model (Update path if necessary for GitHub deployment)
-try:
-    model = load_model("xgboost_tuned_model.pkl")
-    # Dynamically extract the 30 features the model expects
-    EXPECTED_FEATURES = model.feature_names_in_ 
-except Exception as e:
-    st.error("Model file not found. Ensure 'xgboost_tuned_model.pkl' is in the repository.")
+models_dict = get_models()
+
+if not models_dict:
+    st.error("No model files found. Ensure `.pkl` files are in the repository root directory.")
     st.stop()
 
+# Extract expected features from the first available model
+first_model = list(models_dict.values())[0]
+EXPECTED_FEATURES = getattr(first_model, 'feature_names_in_', None)
+
+if EXPECTED_FEATURES is None:
+    # Backup feature list matching the 30 selected features
+    EXPECTED_FEATURES = [
+        'Map_Split', 'Team_A_has_chamber', 'Team_A_has_kayo', 'Team_A_has_phoenix', 'Team_A_has_sova',
+        'Team_A_has_waylay', 'Team_B_has_breach', 'Team_B_has_brimstone', 'Team_B_has_chamber', 'Team_B_has_deadlock',
+        'Team_B_has_fade', 'Team_B_has_gekko', 'Team_B_has_harbor', 'Team_B_has_iso', 'Team_B_has_jett',
+        'Team_B_has_kayo', 'Team_B_has_killjoy', 'Team_B_has_phoenix', 'Team_B_has_raze', 'Team_B_has_reyna',
+        'Team_B_has_sage', 'Team_B_has_skye', 'Team_B_has_sova', 'Team_B_has_tejo', 'Team_B_has_veto',
+        'Team_B_has_vyse', 'Team_B_has_waylay', 'Team_A_Meta_Score', 'Team_B_Meta_Score', 'Meta_Score_Diff'
+    ]
+
 # ============================================================
-# 3. SESSION STATE
+# 3. SIDEBAR & SESSION STATE
 # ============================================================
+st.sidebar.header("⚙️ Model Settings")
+selected_model_name = st.sidebar.selectbox(
+    "Active Prediction Engine:",
+    list(models_dict.keys())
+)
+active_model = models_dict[selected_model_name]
+
 if "prediction_result" not in st.session_state:
     st.session_state.prediction_result = None
 
@@ -39,7 +57,7 @@ if "prediction_result" not in st.session_state:
 # ============================================================
 st.title("🎮 Valorant Pre-Match Tactical Predictor")
 st.markdown("Select the map and drafted agents to forecast the win probability.")
-st.info("Current Backend: **Tuned XGBoost (Ensemble)**")
+st.info(f"Current Selected Model: **{selected_model_name}**")
 st.divider()
 
 # ============================================================
@@ -64,24 +82,24 @@ with col_mid:
     st.markdown("<br><br>", unsafe_allow_html=True)
     
     if st.button("Generate Prediction", type="primary", use_container_width=True):
-        # Transform inputs and run inference
         input_df = build_model_input(selected_map, team_a, team_b, EXPECTED_FEATURES)
-        pred_class, probability = predict_match_outcome(model, input_df)
+        pred_class, probability = predict_match_outcome(active_model, input_df)
+        all_comparison_results = predict_all_models(models_dict, input_df)
         
-        # Save to session state to persist across tabs
         st.session_state.prediction_result = {
             "class": pred_class,
             "probability": probability,
             "team_a": team_a,
             "team_b": team_b,
-            "map": selected_map
+            "map": selected_map,
+            "all_results": all_comparison_results
         }
 
 # ============================================================
 # 6. RESULT TABS
 # ============================================================
 st.divider()
-prediction_tab, model_tab = st.tabs(["Prediction Outcome", "Model Diagnostics"])
+prediction_tab, comparison_tab = st.tabs(["Prediction Outcome", "Multi-Model Comparison"])
 
 res = st.session_state.prediction_result
 
@@ -97,8 +115,10 @@ with prediction_tab:
             
         st.progress(float(res['probability']))
 
-with model_tab:
-    st.markdown("### Model Information")
-    st.write(f"**Algorithm:** XGBoost Classifier")
-    st.write(f"**Max Depth:** 3 | **Estimators:** 100 | **Learning Rate:** 0.1")
-    st.caption("Note: This model evaluates pre-match draft composition. Real-time tactical execution and player mechanics are not factored into this probability.")
+with comparison_tab:
+    if res is None:
+        st.caption("Generate a prediction to see how all models evaluate this draft.")
+    else:
+        st.markdown("### Cross-Paradigm Model Comparison")
+        st.markdown("Below is the side-by-side output from all 4 trained algorithmic paradigms for the current draft:")
+        st.dataframe(pd.DataFrame(res['all_results']), use_container_width=True)

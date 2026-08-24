@@ -15,6 +15,24 @@ except Exception as e:
     agents_stats_df = None
     scaler = None
 
+def load_all_models():
+    """Loads all trained model pkl files into a dictionary."""
+    model_files = {
+        "XGBoost (Boosting Ensemble)": "xgboost_tuned_model.pkl",
+        "Random Forest (Bagging Ensemble)": "random_forest_model.pkl",
+        "Artificial Neural Network (ANN)": "ann_model.pkl",
+        "Logistic Regression (Linear Baseline)": "logistic_regression_model.pkl"
+    }
+    
+    loaded_models = {}
+    for name, file_path in model_files.items():
+        try:
+            loaded_models[name] = joblib.load(file_path)
+        except Exception:
+            pass
+            
+    return loaded_models
+
 def get_team_meta_score(map_name: str, team_agents: list) -> float:
     """Calculates the raw historical pick rate for drafted agents."""
     if agents_stats_df is None: return 0.50
@@ -39,7 +57,7 @@ def build_model_input(selected_map: str, team_a_agents: list, team_b_agents: lis
     team_b_meta = get_team_meta_score(selected_map, team_b_agents)
     meta_diff = team_a_meta - team_b_meta
     
-    # Apply Standard Scaler (Requires the exact 5-column structure from training)
+    # Apply Standard Scaler
     if scaler:
         raw_numeric = np.array([[0.5, 0.5, team_a_meta, team_b_meta, meta_diff]])
         scaled_numeric = scaler.transform(raw_numeric)[0]
@@ -54,10 +72,21 @@ def build_model_input(selected_map: str, team_a_agents: list, team_b_agents: lis
     if 'Team_B_Meta_Score' in input_dict: input_dict['Team_B_Meta_Score'] = team_b_meta_scaled
     if 'Meta_Score_Diff' in input_dict: input_dict['Meta_Score_Diff'] = meta_diff_scaled
     
-    # Return dataframe with strictly enforced column order
     return pd.DataFrame([input_dict], columns=expected_features)
 
 def predict_match_outcome(model, input_df: pd.DataFrame) -> tuple:
     prediction = model.predict(input_df)[0]
     probability = model.predict_proba(input_df)[0][1]
     return prediction, probability
+
+def predict_all_models(models_dict: dict, input_df: pd.DataFrame) -> list:
+    """Generates predictions across all loaded models for comparison."""
+    results = []
+    for name, model in models_dict.items():
+        pred_class, prob = predict_match_outcome(model, input_df)
+        results.append({
+            "Model": name,
+            "Team A Win Prob (%)": f"{prob * 100:.2f}%",
+            "Predicted Winner": "Team A" if pred_class == 1 else "Team B"
+        })
+    return results
