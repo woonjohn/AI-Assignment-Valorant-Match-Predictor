@@ -1,6 +1,11 @@
 import streamlit as st
 import pandas as pd
-from backend import build_model_input, predict_match_outcome, load_all_models, predict_all_models
+import numpy as np
+import joblib
+import warnings
+
+# Suppress sklearn version warnings between Colab and Streamlit
+warnings.filterwarnings('ignore', category=UserWarning)
 
 # ============================================================
 # 1. PAGE CONFIGURATION
@@ -12,16 +17,45 @@ st.set_page_config(
 )
 
 # ============================================================
-# 2. RESOURCE LOADING (Cached)
+# 2. BACKEND ENGINE & RESOURCE LOADING
 # ============================================================
 @st.cache_resource
-def get_models():
-    return load_all_models()
+def load_assets():
+    """Loads CSV stats, scaler, and all trained models safely."""
+    # Pre-load agent stats
+    try:
+        agents_stats_df = pd.read_csv('agents_pick_rates.csv')
+        agents_stats_df['Pick_Rate_Num'] = agents_stats_df['Pick Rate'].astype(str).str.rstrip('%').astype(float) / 100.0
+    except Exception:
+        agents_stats_df = None
 
-models_dict = get_models()
+    # Pre-load scaler
+    try:
+        scaler = joblib.load('scaler.pkl')
+    except Exception:
+        scaler = None
+
+    # Pre-load all models
+    model_files = {
+        "XGBoost (Boosting Ensemble)": "xgboost_tuned_model.pkl",
+        "Random Forest (Bagging Ensemble)": "random_forest_model.pkl",
+        "Artificial Neural Network (ANN)": "ann_model.pkl",
+        "Logistic Regression (Linear Baseline)": "logistic_regression_model.pkl"
+    }
+    
+    loaded_models = {}
+    for name, file_path in model_files.items():
+        try:
+            loaded_models[name] = joblib.load(file_path)
+        except Exception:
+            pass
+            
+    return agents_stats_df, scaler, loaded_models
+
+agents_stats_df, scaler, models_dict = load_assets()
 
 if not models_dict:
-    st.error("No model files found. Ensure `.pkl` files are in the repository root directory.")
+    st.error("No model files found. Ensure your `.pkl` files are in the repository root directory.")
     st.stop()
 
 # Extract expected features from the first available model
@@ -29,7 +63,6 @@ first_model = list(models_dict.values())[0]
 EXPECTED_FEATURES = getattr(first_model, 'feature_names_in_', None)
 
 if EXPECTED_FEATURES is None:
-    # Backup feature list matching the 30 selected features
     EXPECTED_FEATURES = [
         'Map_Split', 'Team_A_has_chamber', 'Team_A_has_kayo', 'Team_A_has_phoenix', 'Team_A_has_sova',
         'Team_A_has_waylay', 'Team_B_has_breach', 'Team_B_has_brimstone', 'Team_B_has_chamber', 'Team_B_has_deadlock',
@@ -40,7 +73,61 @@ if EXPECTED_FEATURES is None:
     ]
 
 # ============================================================
-# 3. SIDEBAR & SESSION STATE
+# 3. HELPER FUNCTIONS
+# ============================================================
+def get_team_meta_score(map_name: str, team_agents: list) -> float:
+    if agents_stats_df is None: return 0.50
+    sub_stats = agents_stats_df[agents_stats_df['Map'] == map_name]
+    if sub_stats.empty: sub_stats = agents_stats_df 
+    pick_rates = sub_stats[sub_stats['Agent'].isin(team_agents)]['Pick_Rate_Num']
+    return pick_rates.mean() if not pick_rates.empty else 0.0
+
+def build_model_input(selected_map: str, team_a_agents: list, team_b_agents: list, expected_features: list) -> pd.DataFrame:
+    input_dict = {feature: 0.0 for feature in expected_features}
+    
+    if f"Map_{selected_map}" in input_dict: input_dict[f"Map_{selected_map}"] = 1.0
+    for agent in team_a_agents:
+        if f"Team_A_has_{agent}" in input_dict: input_dict[f"Team_A_has_{agent}"] = 1.0
+    for agent in team_b_agents:
+        if f"Team_B_has_{agent}" in input_dict: input_dict[f"Team_B_has_{agent}"] = 1.0
+        
+    team_a_meta = get_team_meta_score(selected_map, team_a_agents)
+    team_b_meta = get_team_meta_score(selected_map, team_b_agents)
+    meta_diff = team_a_meta - team_b_meta
+    
+    if scaler:
+        raw_numeric = np.array([[0.5, 0.5, team_a_meta, team_b_meta, meta_diff]])
+        scaled_numeric = scaler.transform(raw_numeric)[0]
+        team_a_meta_scaled = scaled_numeric[2]
+        team_b_meta_scaled = scaled_numeric[3]
+        meta_diff_scaled = scaled_numeric[4]
+    else:
+        team_a_meta_scaled, team_b_meta_scaled, meta_diff_scaled = team_a_meta, team_b_meta, meta_diff
+        
+    if 'Team_A_Meta_Score' in input_dict: input_dict['Team_A_Meta_Score'] = team_a_meta_scaled
+    if 'Team_B_Meta_Score' in input_dict: input_dict['Team_B_Meta_Score'] = team_b_meta_scaled
+    if 'Meta_Score_Diff' in input_dict: input_dict['Meta_Score_Diff'] = meta_diff_scaled
+    
+    return pd.DataFrame([input_dict], columns=expected_features)
+
+def predict_match_outcome(model, input_df: pd.DataFrame) -> tuple:
+    prediction = model.predict(input_df)[0]
+    probability = model.predict_proba(input_df)[0][1]
+    return prediction, probability
+
+def predict_all_models(models_dict: dict, input_df: pd.DataFrame) -> list:
+    results = []
+    for name, model in models_dict.items():
+        pred_class, prob = predict_match_outcome(model, input_df)
+        results.append({
+            "Model": name,
+            "Team A Win Prob (%)": f"{prob * 100:.2f}%",
+            "Predicted Winner": "Team A" if pred_class == 1 else "Team B"
+        })
+    return results
+
+# ============================================================
+# 4. SIDEBAR & SESSION STATE
 # ============================================================
 st.sidebar.header("⚙️ Model Settings")
 selected_model_name = st.sidebar.selectbox(
@@ -53,7 +140,7 @@ if "prediction_result" not in st.session_state:
     st.session_state.prediction_result = None
 
 # ============================================================
-# 4. MAIN UI HEADER
+# 5. MAIN UI HEADER
 # ============================================================
 st.title("🎮 Valorant Pre-Match Tactical Predictor")
 st.markdown("Select the map and drafted agents to forecast the win probability.")
@@ -61,7 +148,7 @@ st.info(f"Current Selected Model: **{selected_model_name}**")
 st.divider()
 
 # ============================================================
-# 5. DRAFT INPUT LAYOUT
+# 6. DRAFT INPUT LAYOUT
 # ============================================================
 MAPS = ['Abyss', 'Ascent', 'Bind', 'Breeze', 'Corrode', 'Fracture', 'Haven', 'Lotus', 'Pearl', 'Split']
 AGENTS = ['astra', 'breach', 'brimstone', 'chamber', 'clove', 'cypher', 'deadlock', 'fade', 'gekko', 'harbor', 'iso', 'jett', 'kayo', 'killjoy', 'miks', 'neon', 'omen', 'phoenix', 'raze', 'reyna', 'sage', 'skye', 'sova', 'tejo', 'veto', 'viper', 'vyse', 'waylay', 'yoru']
@@ -96,7 +183,7 @@ with col_mid:
         }
 
 # ============================================================
-# 6. RESULT TABS
+# 7. RESULT TABS
 # ============================================================
 st.divider()
 prediction_tab, comparison_tab = st.tabs(["Prediction Outcome", "Multi-Model Comparison"])
