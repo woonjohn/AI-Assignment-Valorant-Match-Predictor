@@ -1,3 +1,5 @@
+%%writefile "/content/drive/MyDrive/Supervised Machine Learning/streamlit/app.py"
+from streamlit_image_select import image_select
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -158,6 +160,40 @@ def predict_all_models(models_dict: dict, input_df: pd.DataFrame) -> list:
             })
     return results
 
+@st.dialog("Select Agent")
+def agent_picker_modal(team, slot_index):
+    # Create lists of image paths and capitalized labels
+    agent_images = [f"assets/agents/{agent}.webp" for agent in AGENTS]
+    agent_captions = [agent.title() for agent in AGENTS]
+    
+    # Render the interactive image grid
+    selected_img_path = image_select(
+        label=f"Choose an operative for {team} Slot {slot_index + 1}",
+        images=agent_images,
+        captions=agent_captions,
+        use_container_width=True
+    )
+    
+    # Save selection and close modal
+    if st.button("Confirm Selection", type="primary"):
+        # Extract the agent name from the file path
+        agent_name = selected_img_path.split('/')[-1].replace('.webp', '')
+        st.session_state[f"{team}_slot_{slot_index}"] = agent_name
+        st.rerun()
+
+# Helper to render the slot button and preview image
+def render_slot_trigger(team_label, team_key, slot_index):
+    current_agent = st.session_state[f"{team_key}_slot_{slot_index}"]
+    
+    col_img, col_btn = st.columns([1, 3])
+    with col_img:
+        st.image(f"assets/agents/{current_agent}.webp", width=55)
+    with col_btn:
+        st.markdown(f"**{current_agent.title()}**")
+        if st.button(f"Change Agent", key=f"btn_{team_key}_{slot_index}"):
+            agent_picker_modal(team_label, slot_index)
+    return current_agent
+
 # ============================================================
 # 4. SIDEBAR & CONTROLS
 # ============================================================
@@ -168,6 +204,14 @@ active_model = models_dict.get(selected_model_name)
 
 if "prediction_result" not in st.session_state:
     st.session_state.prediction_result = None
+
+# Initialize session state for slots if they don't exist
+for team in ['a', 'b']:
+    for i in range(5):
+        if f"{team}_slot_{i}" not in st.session_state:
+            # Assign distinct defaults (0-4 for A, 5-9 for B)
+            default_idx = i if team == 'a' else i + 5
+            st.session_state[f"{team}_slot_{i}"] = AGENTS[default_idx]
 
 # ============================================================
 # 5. MAIN UI HEADER
@@ -188,15 +232,14 @@ AGENTS = ['astra', 'breach', 'brimstone', 'chamber', 'clove', 'cypher', 'deadloc
 
 col_left, col_mid, col_right = st.columns([1, 1, 1])
 
+# Update your columns to use the new trigger
 with col_left:
     st.subheader("Team A Draft")
-    # Default distinct starting selections
-    team_a = [st.selectbox(f"Agent {i+1}", AGENTS, index=i, key=f"a_{i}") for i in range(5)]
+    team_a = [render_slot_trigger("Team A", "a", i) for i in range(5)]
 
 with col_right:
     st.subheader("Team B Draft")
-    # Default distinct starting selections
-    team_b = [st.selectbox(f"Agent {i+1}", AGENTS, index=i+5, key=f"b_{i}") for i in range(5)]
+    team_b = [render_slot_trigger("Team B", "b", i) for i in range(5)]
 
 with col_mid:
     st.subheader("Match Setup")
