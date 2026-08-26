@@ -1,4 +1,3 @@
-%%writefile "/content/drive/MyDrive/Supervised Machine Learning/streamlit/app.py"
 from streamlit_image_select import image_select
 import streamlit as st
 import pandas as pd
