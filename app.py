@@ -71,6 +71,9 @@ EXPECTED_FEATURES = [
     'Team_B_has_vyse', 'Team_B_has_waylay', 'Team_A_Meta_Score', 'Team_B_Meta_Score', 'Meta_Score_Diff'
 ]
 
+MAPS = ['Abyss', 'Ascent', 'Bind', 'Breeze', 'Corrode', 'Fracture', 'Haven', 'Lotus', 'Pearl', 'Split']
+AGENTS = ['astra', 'breach', 'brimstone', 'chamber', 'clove', 'cypher', 'deadlock', 'fade', 'gekko', 'harbor', 'iso', 'jett', 'kayo', 'killjoy', 'miks', 'neon', 'omen', 'phoenix', 'raze', 'reyna', 'sage', 'skye', 'sova', 'tejo', 'veto', 'viper', 'vyse', 'waylay', 'yoru']
+
 # ============================================================
 # 3. HELPER & PREDICTION FUNCTIONS
 # ============================================================
@@ -226,8 +229,6 @@ st.divider()
 # ============================================================
 # 6. DRAFT INPUT & BUSINESS VALIDATIONS
 # ============================================================
-MAPS = ['Abyss', 'Ascent', 'Bind', 'Breeze', 'Corrode', 'Fracture', 'Haven', 'Lotus', 'Pearl', 'Split']
-AGENTS = ['astra', 'breach', 'brimstone', 'chamber', 'clove', 'cypher', 'deadlock', 'fade', 'gekko', 'harbor', 'iso', 'jett', 'kayo', 'killjoy', 'miks', 'neon', 'omen', 'phoenix', 'raze', 'reyna', 'sage', 'skye', 'sova', 'tejo', 'veto', 'viper', 'vyse', 'waylay', 'yoru']
 
 col_left, col_mid, col_right = st.columns([1, 1, 1])
 
@@ -303,7 +304,7 @@ with prediction_tab:
         st.caption("Awaiting valid draft inputs. Configure your teams and click 'Generate Prediction' to view outcomes.")
     else:
         # Render Dynamic Loading Banner
-        banner_path = f"assets/banners/Loading_Screen_{selected_map.capitalize()}.webp"
+        banner_path = f"assets/banners/Loading_Screen_{res['map'].capitalize()}.webp"
         try:
             st.image(banner_path, use_container_width=True)
         except Exception:
