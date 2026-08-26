@@ -164,11 +164,10 @@ def predict_all_models(models_dict: dict, input_df: pd.DataFrame) -> list:
 
 @st.dialog("Select Agent")
 def agent_picker_modal(team, slot_index):
-    # Create lists of image paths and capitalized labels
-    agent_images = [f"assets/agents/{agent}.webp" for agent in AGENTS]
+    # Update: Add .capitalize() and _icon.webp
+    agent_images = [f"assets/agents/{agent.capitalize()}_icon.webp" for agent in AGENTS]
     agent_captions = [agent.title() for agent in AGENTS]
     
-    # Render the interactive image grid
     selected_img_path = image_select(
         label=f"Choose an operative for {team} Slot {slot_index + 1}",
         images=agent_images,
@@ -176,10 +175,9 @@ def agent_picker_modal(team, slot_index):
         use_container_width=True
     )
     
-    # Save selection and close modal
     if st.button("Confirm Selection", type="primary"):
-        # Extract the agent name from the file path
-        agent_name = selected_img_path.split('/')[-1].replace('.webp', '')
+        # Update: Strip _icon.webp and convert back to lowercase for your backend
+        agent_name = selected_img_path.split('/')[-1].replace('_icon.webp', '').lower()
         st.session_state[f"{team}_slot_{slot_index}"] = agent_name
         st.rerun()
 
@@ -189,7 +187,12 @@ def render_slot_trigger(team_label, team_key, slot_index):
     
     col_img, col_btn = st.columns([1, 3])
     with col_img:
-        st.image(f"assets/agents/{current_agent}.webp", width=55)
+        try:
+            # Update: Add .capitalize() and _icon.webp
+            st.image(f"assets/agents/{current_agent.capitalize()}_icon.webp", width=55)
+        except Exception:
+            st.markdown("👤") 
+            
     with col_btn:
         st.markdown(f"**{current_agent.title()}**")
         if st.button(f"Change Agent", key=f"btn_{team_key}_{slot_index}"):
