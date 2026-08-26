@@ -42,14 +42,14 @@ def load_assets():
         "Artificial Neural Network (ANN)": "ann_model.pkl",
         "Logistic Regression (Linear Baseline)": "logistic_regression_model.pkl"
     }
-    
+
     loaded_models = {}
     for name, file_path in model_files.items():
         try:
             loaded_models[name] = joblib.load(file_path)
         except Exception:
             loaded_models[name] = None  # Explicitly store None if file is missing
-            
+
     return agents_stats_df, scaler, loaded_models
 
 agents_stats_df, scaler, models_dict = load_assets()
@@ -75,31 +75,31 @@ EXPECTED_FEATURES = [
 # ============================================================
 def get_team_meta_score(map_name: str, team_agents: list) -> float:
     """Calculates team meta pick rate with safe fallback."""
-    if agents_stats_df is None: 
+    if agents_stats_df is None:
         return 0.50
     sub_stats = agents_stats_df[agents_stats_df['Map'] == map_name]
-    if sub_stats.empty: 
-        sub_stats = agents_stats_df 
+    if sub_stats.empty:
+        sub_stats = agents_stats_df
     pick_rates = sub_stats[sub_stats['Agent'].isin(team_agents)]['Pick_Rate_Num']
     return float(pick_rates.mean()) if not pick_rates.empty else 0.50
 
 def build_model_input(selected_map: str, team_a_agents: list, team_b_agents: list, expected_features: list) -> pd.DataFrame:
     """Transforms inputs into the 30-feature vector with scaling."""
     input_dict = {feature: 0.0 for feature in expected_features}
-    
-    if f"Map_{selected_map}" in input_dict: 
+
+    if f"Map_{selected_map}" in input_dict:
         input_dict[f"Map_{selected_map}"] = 1.0
     for agent in team_a_agents:
-        if f"Team_A_has_{agent}" in input_dict: 
+        if f"Team_A_has_{agent}" in input_dict:
             input_dict[f"Team_A_has_{agent}"] = 1.0
     for agent in team_b_agents:
-        if f"Team_B_has_{agent}" in input_dict: 
+        if f"Team_B_has_{agent}" in input_dict:
             input_dict[f"Team_B_has_{agent}"] = 1.0
-        
+
     team_a_meta = get_team_meta_score(selected_map, team_a_agents)
     team_b_meta = get_team_meta_score(selected_map, team_b_agents)
     meta_diff = team_a_meta - team_b_meta
-    
+
     if scaler is not None:
         try:
             raw_numeric = np.array([[0.5, 0.5, team_a_meta, team_b_meta, meta_diff]])
@@ -111,11 +111,11 @@ def build_model_input(selected_map: str, team_a_agents: list, team_b_agents: lis
             team_a_meta_scaled, team_b_meta_scaled, meta_diff_scaled = team_a_meta, team_b_meta, meta_diff
     else:
         team_a_meta_scaled, team_b_meta_scaled, meta_diff_scaled = team_a_meta, team_b_meta, meta_diff
-        
+
     if 'Team_A_Meta_Score' in input_dict: input_dict['Team_A_Meta_Score'] = team_a_meta_scaled
     if 'Team_B_Meta_Score' in input_dict: input_dict['Team_B_Meta_Score'] = team_b_meta_scaled
     if 'Meta_Score_Diff' in input_dict: input_dict['Meta_Score_Diff'] = meta_diff_scaled
-    
+
     return pd.DataFrame([input_dict], columns=expected_features)
 
 def predict_match_outcome(model, input_df: pd.DataFrame) -> tuple:
@@ -201,13 +201,21 @@ with col_right:
 with col_mid:
     st.subheader("Match Setup")
     selected_map = st.selectbox("Select Map", MAPS, index=0)
+    
+    # Render Dynamic Minimap
+    minimap_path = f"assets/minimaps/{selected_map.lower()}_minimap.webp"
+    try:
+        st.image(minimap_path, caption=f"{selected_map} Tactical Layout", use_container_width=True)
+    except Exception:
+        st.caption(f"🗺️ {selected_map} layout image not found.")
+        
     st.markdown("<br>", unsafe_allow_html=True)
-    predict_clicked = st.button("Generate Prediction", type="primary", use_container_width=True)
+    predict_clicked = st.button("Generate Prediction", type="primary", use_container_width=True)  
 
 # Validation logic triggered on submit
 if predict_clicked:
     has_error = False
-    
+
     # Validation 1: Check for duplicate agents in Team A
     if len(set(team_a)) < 5:
         duplicates_a = [agent.title() for agent in team_a if team_a.count(agent) > 1]
@@ -230,7 +238,7 @@ if predict_clicked:
         input_df = build_model_input(selected_map, team_a, team_b, EXPECTED_FEATURES)
         pred_class, probability = predict_match_outcome(active_model, input_df)
         all_comparison_results = predict_all_models(models_dict, input_df)
-        
+
         st.session_state.prediction_result = {
             "class": pred_class,
             "probability": probability,
@@ -252,6 +260,13 @@ with prediction_tab:
     if res is None:
         st.caption("Awaiting valid draft inputs. Configure your teams and click 'Generate Prediction' to view outcomes.")
     else:
+        # Render Dynamic Loading Banner
+        banner_path = f"assets/banners/Loading_Screen_{selected_map.capitalize()}.webp"
+        try:
+            st.image(banner_path, use_container_width=True)
+        except Exception:
+            pass
+            
         prob_pct = res['probability'] * 100
         if res['class'] == 1:
             st.success(f"**Advantage: Team A** (Win Probability: {prob_pct:.1f}%)")
