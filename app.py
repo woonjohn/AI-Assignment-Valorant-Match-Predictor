@@ -1,3 +1,4 @@
+from PIL import Image
 from streamlit_image_select import image_select
 import streamlit as st
 import pandas as pd
@@ -164,22 +165,34 @@ def predict_all_models(models_dict: dict, input_df: pd.DataFrame) -> list:
 
 @st.dialog("Select Agent")
 def agent_picker_modal(team, slot_index):
-    # Update: Add .capitalize() and _icon.webp
-    agent_images = [f"assets/agents/{agent.capitalize()}_icon.webp" for agent in AGENTS]
     agent_captions = [agent.title() for agent in AGENTS]
     
-    selected_img_path = image_select(
+    # Safely load local images into memory for the React component
+    loaded_images = []
+    for agent in AGENTS:
+        path = f"assets/agents/{agent.capitalize()}_icon.webp"
+        try:
+            loaded_images.append(Image.open(path))
+        except Exception:
+            # Fallback gray square if an image is missing
+            loaded_images.append(Image.new('RGB', (100, 100), color='gray'))
+
+    # Render the interactive image grid
+    selected_index = image_select(
         label=f"Choose an operative for {team} Slot {slot_index + 1}",
-        images=agent_images,
+        images=loaded_images,
         captions=agent_captions,
-        use_container_width=True
+        use_container_width=True,
+        return_value="index" # <--- Returns the integer index (0-28) instead of the image object
     )
     
+    # Save selection and close modal
     if st.button("Confirm Selection", type="primary"):
-        # Update: Strip _icon.webp and convert back to lowercase for your backend
-        agent_name = selected_img_path.split('/')[-1].replace('_icon.webp', '').lower()
-        st.session_state[f"{team}_slot_{slot_index}"] = agent_name
-        st.rerun()
+        if selected_index is not None:
+            # Look up the agent name using the returned index
+            agent_name = AGENTS[selected_index]
+            st.session_state[f"{team}_slot_{slot_index}"] = agent_name
+            st.rerun()
 
 # Helper to render the slot button and preview image
 def render_slot_trigger(team_label, team_key, slot_index):
