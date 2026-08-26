@@ -167,12 +167,19 @@ def predict_all_models(models_dict: dict, input_df: pd.DataFrame) -> list:
 def agent_picker_modal(team, slot_index):
     agent_captions = [agent.title() for agent in AGENTS]
     
-    # Safely load local images into memory for the React component
+    # Safely load local images into memory and handle transparency
     loaded_images = []
     for agent in AGENTS:
         path = f"assets/agents/{agent.capitalize()}_icon.webp"
         try:
-            loaded_images.append(Image.open(path))
+            img = Image.open(path)
+            # If the image has transparency (RGBA), paste it onto a dark gray background
+            if img.mode == 'RGBA':
+                background = Image.new('RGB', img.size, (25, 27, 34)) # Valorant-style dark UI color
+                background.paste(img, mask=img.split()[3]) # Use alpha channel as mask
+                loaded_images.append(background)
+            else:
+                loaded_images.append(img.convert('RGB'))
         except Exception:
             # Fallback gray square if an image is missing
             loaded_images.append(Image.new('RGB', (100, 100), color='gray'))
