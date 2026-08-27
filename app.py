@@ -95,26 +95,25 @@ def load_cached_avatars():
     for agent in AGENTS:
         agent_path = f"assets/agents/{agent.capitalize()}_icon.webp"
         role_name = AGENT_ROLES.get(agent.lower(), 'unknown').lower()
-        
-        # NOTE: Ensure files in GitHub are strictly lowercase: controller.png, duelist.png
         role_path = f"assets/roles/{role_name}.png" 
         
         try:
-            # Load crisp transparent image
+            # 1. Open original crisp webp
             img = Image.open(agent_path).convert("RGBA")
             
-            # Stamp the role icon if the file is successfully found
+            # 2. Stamp role icon
             if os.path.exists(role_path):
                 role_img = Image.open(role_path).convert("RGBA")
                 icon_size = int(img.width * 0.28)
                 role_img = role_img.resize((icon_size, icon_size), Image.Resampling.LANCZOS)
-                # Paste stamp onto the transparent avatar
                 img.paste(role_img, (4, img.height - icon_size - 4), mask=role_img)
                 
-            # Save the crisp transparent version for the Main UI
-            ui_images.append(img)
+            # 3. Export uncompressed PNG bytes directly for UI
+            buf = io.BytesIO()
+            img.save(buf, format="PNG", optimize=False)
+            ui_images.append(buf.getvalue())
             
-            # Create a flattened RGB version ONLY for the Modal
+            # 4. Flattened RGB version strictly for the modal
             modal_bg = Image.new('RGBA', img.size, (25, 27, 34, 255))
             modal_bg.paste(img, (0, 0), mask=img)
             modal_images.append(modal_bg.convert('RGB'))
@@ -240,16 +239,14 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
     current_agent = st.session_state[f"{team_key}_slot_{slot_index}"]
     role = AGENT_ROLES.get(current_agent.lower(), 'Unknown')
     
-    # Grab the second item from the cache tuple (Crisp UI Images)
     _, ui_images = load_cached_avatars()
-    
     agent_idx = AGENTS.index(current_agent) if current_agent in AGENTS else 0
-    stamped_img = ui_images[agent_idx]
+    stamped_bytes = ui_images[agent_idx]
     
     if not is_team_b:
         col_img, col_gap, col_btn = st.columns([0.8, 0.2, 3.0])
         with col_img:
-            st.image(stamped_img, width=55, output_format="PNG")
+            st.image(stamped_bytes, width=55)
         with col_btn:
             st.markdown(f"<p style='text-align: left; margin-bottom: 0.3rem;'><b>{current_agent.title()}</b><br><span style='font-size: 0.75em; color: #9ca3af;'>{role.upper()}</span></p>", unsafe_allow_html=True)
             if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
@@ -261,7 +258,7 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
             if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
                 agent_picker_modal(team_label, team_key, slot_index)
         with col_img:
-            st.image(stamped_img, width=55, output_format="PNG")
+            st.image(stamped_bytes, width=55)
                 
     return current_agent
 
