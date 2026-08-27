@@ -375,6 +375,9 @@ st.divider()
 # 6. DRAFT INPUT & BUSINESS VALIDATIONS
 # ============================================================
 
+# Fetch the map from memory BEFORE rendering the columns to prevent NameErrors
+current_map = st.session_state.get("map_choice", MAPS[0])
+
 col_left, col_mid, col_right = st.columns([1, 1.3, 1])
 
 with col_left:
@@ -382,12 +385,13 @@ with col_left:
     team_a = [render_slot_trigger("Team A", "a", i, is_team_b=False) for i in range(5)]
 
     # --- Auto-Suggest UI for Team A ---
-if team_a.count('empty') == 1 and active_model is not None:
+    # (Fixed indentation so it stays inside col_left)
+    if team_a.count('empty') == 1 and active_model is not None:
         if st.button("✨ Auto-Suggest 5th Pick", key="suggest_a", use_container_width=True):
-            # Fetch Team B's current state from memory since the variable isn't defined yet!
             current_team_b = [st.session_state[f"b_slot_{i}"] for i in range(5)]
             
-            top_3 = recommend_optimal_agent('a', team_a, current_team_b, selected_map, active_model, EXPECTED_FEATURES)
+            # Use current_map here instead of selected_map
+            top_3 = recommend_optimal_agent('a', team_a, current_team_b, current_map, active_model, EXPECTED_FEATURES)
             st.success("Top Recommendations:")
             for rank, (agent, win_prob) in enumerate(top_3):
                 st.markdown(f"**{rank+1}. {agent.title()}** (+{win_prob*100:.1f}% Win Rate)")
@@ -400,17 +404,18 @@ with col_right:
     # --- Auto-Suggest UI for Team B ---
     if team_b.count('empty') == 1 and active_model is not None:
         if st.button("✨ Auto-Suggest 5th Pick", key="suggest_b", use_container_width=True):
-            # Fetch Team A's current state from memory to ensure absolute accuracy
             current_team_a = [st.session_state[f"a_slot_{i}"] for i in range(5)]
             
-            top_3 = recommend_optimal_agent('b', team_b, current_team_a, selected_map, active_model, EXPECTED_FEATURES)
+            # Use current_map here instead of selected_map
+            top_3 = recommend_optimal_agent('b', team_b, current_team_a, current_map, active_model, EXPECTED_FEATURES)
             st.info("Top Recommendations:")
             for rank, (agent, win_prob) in enumerate(top_3):
                 st.markdown(f"**{rank+1}. {agent.title()}** (+{win_prob*100:.1f}% Win Rate)")
 
 with col_mid:
     st.subheader("Match Setup")
-    selected_map = st.selectbox("Select Map", MAPS, index=0)
+    # Added key="map_choice" so Streamlit automatically saves the selection to memory
+    selected_map = st.selectbox("Select Map", MAPS, index=MAPS.index(current_map), key="map_choice")
     
     minimap_path = f"assets/minimaps/{selected_map.lower()}_minimap.webp"
     try:
@@ -420,7 +425,7 @@ with col_mid:
     
     st.markdown("<br>", unsafe_allow_html=True)
     
-    # --- NEW: AI DRAFT COACH UI ---
+    # --- AI DRAFT COACH UI ---
     st.markdown("##### 🧠 AI Draft Coach")
     coach_col_a, coach_col_b = st.columns(2)
     
@@ -435,7 +440,6 @@ with col_mid:
             st.markdown(f"<span style='font-size:0.85em'>{icon} {msg}</span>", unsafe_allow_html=True)
             
     st.markdown("<br>", unsafe_allow_html=True)
-    # ------------------------------
     
     predict_clicked = st.button("Generate Prediction", type="primary", use_container_width=True)
     
