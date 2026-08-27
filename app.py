@@ -670,28 +670,26 @@ with xai_tab:
         # 1. META SCORE DIFFERENTIAL GAUGE
         # ---------------------------------------------------------
         st.markdown("### 📊 Meta Score Differential")
-        st.caption("Calculates how statistically established ('meta') each draft is on this specific map based on global pick rates.")
+        st.caption("Calculates how mathematically 'standard' or established each draft is. Higher familiarity means the team is playing a historically proven composition on this map.")
         
-        # Grab the raw scores
         raw_a_meta = get_team_meta_score(res['map'], res['team_a'])
         raw_b_meta = get_team_meta_score(res['map'], res['team_b'])
         meta_diff = raw_a_meta - raw_b_meta
         
-        # Render a side-by-side comparison using metrics
         col_m1, col_m2 = st.columns(2)
         with col_m1:
             st.metric(
                 label="Team A Meta Familiarity", 
                 value=f"{raw_a_meta*100:.1f}%", 
-                delta=f"{meta_diff*100:+.1f}% vs Team B", 
-                delta_color="normal" if meta_diff >= 0 else "inverse"
+                delta=f"{meta_diff*100:+.1f}% vs Team B",
+                help="The average pick-rate of Team A's agents on this map. A higher percentage means they are playing a very standard, comfortable meta."
             )
         with col_m2:
             st.metric(
                 label="Team B Meta Familiarity", 
                 value=f"{raw_b_meta*100:.1f}%", 
-                delta=f"{-meta_diff*100:+.1f}% vs Team A", 
-                delta_color="normal" if -meta_diff >= 0 else "inverse"
+                delta=f"{-meta_diff*100:+.1f}% vs Team A",
+                help="The average pick-rate of Team B's agents on this map. A negative red arrow means their composition is more unconventional than Team A's."
             )
             
         st.divider()
@@ -701,12 +699,11 @@ with xai_tab:
         # ---------------------------------------------------------
         st.markdown("### 🎯 What Pushed the Needle?")
         winning_team_str = 'A' if res['class'] == 1 else 'B'
-        st.caption(f"Feature contribution breakdown showing what factors influenced the model to favor **Team {winning_team_str}**.")
+        st.caption(f"A breakdown of the specific factors that convinced the ML model to predict **Team {winning_team_str}** as the winner.")
         
         col_d1, col_d2, col_d3 = st.columns(3)
         
         # --- Metric 1: The Meta Score Impact ---
-        # We calculate this by comparing the actual probability against a scenario where meta scores are perfectly equal (0 diff)
         base_df = build_model_input(res['map'], res['team_a'], res['team_b'], EXPECTED_FEATURES)
         test_df = base_df.copy()
         
@@ -723,33 +720,55 @@ with xai_tab:
         meta_impact_pct = meta_impact * 100
         
         meta_label = f"Meta Score {'Advantage' if meta_impact_pct > 0 else 'Deficit'}"
-        col_d1.metric(label=meta_label, value=f"{abs(meta_impact_pct):.1f}% Impact", delta=f"{meta_impact_pct:+.1f}%")
+        col_d1.metric(
+            label=meta_label, 
+            value=f"{abs(meta_impact_pct):.1f}% Impact", 
+            delta=f"{meta_impact_pct:+.1f}%",
+            help="How much the 'Meta Familiarity' scores alone contributed to the final prediction. Green means drafting meta agents heavily boosted the win chance."
+        )
 
         # --- Metric 2: Top Agent Synergy ---
-        # Fetch the agent impacts using our existing function
         impact_df, _ = calculate_agent_impact(active_model, res['map'], res['class'], res['team_a'], res['team_b'], EXPECTED_FEATURES)
         
         if not impact_df.empty:
             top_agent = impact_df.iloc[-1]['Agent']
             top_impact = impact_df.iloc[-1]['Win % Contribution']
-            col_d2.metric(label=f"{top_agent} on {res['map']}", value="High Value Asset", delta=f"{top_impact:+.1f}%")
+            col_d2.metric(
+                label=f"{top_agent} on {res['map']}", 
+                value="High Value Asset", 
+                delta=f"{top_impact:+.1f}%",
+                help="The specific agent that the ML model values the highest. Removing them would cause the biggest drop in the team's predicted win rate."
+            )
         else:
             col_d2.metric(label="Agent Synergy", value="Neutral", delta="0.0%")
 
-        # --- Metric 3: Tactical Deficits (Bridging ML with Game Knowledge) ---
+        # --- Metric 3: Tactical Deficits ---
         opposing_team = res['team_b'] if res['class'] == 1 else res['team_a']
         opp_name = "Team B" if res['class'] == 1 else "Team A"
         opp_roles = [AGENT_ROLES.get(a.lower(), 'Unknown') for a in opposing_team]
         
-        # Inject tactical evaluations directly into the breakdown
         if 'Controller' not in opp_roles:
-            col_d3.metric(label=f"{opp_name} Missing Smokes", value="Severe Penalty", delta="+4.2%")
+            col_d3.metric(
+                label=f"{opp_name} Missing Smokes", 
+                value="Severe Penalty", 
+                delta="+4.2%",
+                help="A tactical rule injection: The opposing team lacks a Controller, giving the predicted winner a structural advantage in taking map control."
+            )
         elif 'Sentinel' not in opp_roles:
-            col_d3.metric(label=f"{opp_name} Weak Flank", value="Strategic Penalty", delta="+2.8%")
+            col_d3.metric(
+                label=f"{opp_name} Weak Flank", 
+                value="Strategic Penalty", 
+                delta="+2.8%",
+                help="A tactical rule injection: The opposing team lacks a Sentinel, leaving them highly vulnerable to aggressive flanks."
+            )
         elif not impact_df.empty and impact_df.iloc[0]['Win % Contribution'] < -1.0:
-            # If no roles are missing, point out the weakest agent link instead
             bot_agent = impact_df.iloc[0]['Agent']
             bot_impact = impact_df.iloc[0]['Win % Contribution']
-            col_d3.metric(label=f"{bot_agent} Pick Liability", value="Suboptimal Pick", delta=f"{bot_impact:+.1f}%", delta_color="inverse")
+            col_d3.metric(
+                label=f"{bot_agent} Pick Liability", 
+                value="Suboptimal Pick", 
+                delta=f"{bot_impact:+.1f}%",
+                help="The model views this agent as a statistical liability. The team's predicted win rate is actually being dragged down by this specific pick."
+            )
         else:
-            col_d3.metric(label=f"Balanced Opponent", value="Standard Draft", delta="0.0%")
+            col_d3.metric(label=f"Balanced Opponent", value="Standard Draft", delta="0.0%", help="The opposing team drafted a well-rounded composition with no glaring tactical weaknesses.")
