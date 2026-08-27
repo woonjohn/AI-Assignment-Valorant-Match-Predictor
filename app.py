@@ -249,7 +249,7 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
     if not is_team_b:
         col_img, col_gap, col_btn = st.columns([0.8, 0.2, 3.0])
         with col_img:
-            st.image(stamped_img, width=55) # Renders lossless PNG
+            st.image(stamped_img, width=55, output_format="PNG")
         with col_btn:
             st.markdown(f"<p style='text-align: left; margin-bottom: 0.3rem;'><b>{current_agent.title()}</b><br><span style='font-size: 0.75em; color: #9ca3af;'>{role.upper()}</span></p>", unsafe_allow_html=True)
             if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
@@ -261,7 +261,7 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
             if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
                 agent_picker_modal(team_label, team_key, slot_index)
         with col_img:
-            st.image(stamped_img, width=55) # Renders lossless PNG
+            st.image(stamped_img, width=55, output_format="PNG")
                 
     return current_agent
 
