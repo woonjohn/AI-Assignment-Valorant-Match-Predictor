@@ -74,7 +74,13 @@ EXPECTED_FEATURES = [
 
 MAPS = ['Abyss', 'Ascent', 'Bind', 'Breeze', 'Corrode', 'Fracture', 'Haven', 'Lotus', 'Pearl', 'Split']
 AGENTS = ['astra', 'breach', 'brimstone', 'chamber', 'clove', 'cypher', 'deadlock', 'fade', 'gekko', 'harbor', 'iso', 'jett', 'kayo', 'killjoy', 'miks', 'neon', 'omen', 'phoenix', 'raze', 'reyna', 'sage', 'skye', 'sova', 'tejo', 'veto', 'viper', 'vyse', 'waylay', 'yoru']
-
+# Agent Role Classifications
+AGENT_ROLES = {
+    'brimstone': 'Controller', 'viper': 'Controller', 'omen': 'Controller', 'astra': 'Controller', 'harbor': 'Controller', 'clove': 'Controller', 'miks': 'Controller',
+    'killjoy': 'Sentinel', 'cypher': 'Sentinel', 'sage': 'Sentinel', 'chamber': 'Sentinel', 'deadlock': 'Sentinel', 'vyse': 'Sentinel', 'veto': 'Sentinel',
+    'sova': 'Initiator', 'breach': 'Initiator', 'skye': 'Initiator', 'kayo': 'Initiator', 'fade': 'Initiator', 'gekko': 'Initiator', 'tejo': 'Initiator',
+    'phoenix': 'Duelist', 'jett': 'Duelist', 'reyna': 'Duelist', 'raze': 'Duelist', 'yoru': 'Duelist', 'neon': 'Duelist', 'iso': 'Duelist', 'waylay': 'Duelist'
+}
 # ============================================================
 # 3. HELPER & PREDICTION FUNCTIONS
 # ============================================================
@@ -235,6 +241,32 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
                 st.markdown("👤") 
                 
     return current_agent
+
+def evaluate_draft_synergy(team_agents):
+    """Analyzes a team composition and returns strategic feedback."""
+    roles_present = [AGENT_ROLES.get(agent.lower(), 'Unknown') for agent in team_agents]
+    role_counts = {role: roles_present.count(role) for role in ['Controller', 'Sentinel', 'Initiator', 'Duelist']}
+    
+    feedback = []
+    
+    # Check 1: Smokes (Controller)
+    if role_counts['Controller'] == 0:
+        feedback.append(("🚨", "Missing Controller: Taking map control and blocking sightlines will be extremely difficult."))
+        
+    # Check 2: Flank Watch (Sentinel)
+    if role_counts['Sentinel'] == 0:
+        feedback.append(("⚠️", "No Sentinel: Vulnerable to aggressive flanks and weak on post-plant holds."))
+        
+    # Check 3: Entry Synergy (Duelist + Initiator)
+    if role_counts['Duelist'] >= 2 and role_counts['Initiator'] == 0:
+        feedback.append(("⚠️", "Entry Disconnect: Multiple Duelists but no Initiator to gather info or set them up."))
+        
+    # Check 4: Positive Synergy (Standard Meta)
+    if all(count >= 1 for count in role_counts.values()):
+        feedback.append(("✅", "Balanced Composition: Team possesses a highly versatile standard meta draft."))
+        
+    return feedback
+    
 # ============================================================
 # 4. SIDEBAR & CONTROLS
 # ============================================================
@@ -284,16 +316,33 @@ with col_mid:
     st.subheader("Match Setup")
     selected_map = st.selectbox("Select Map", MAPS, index=0)
     
-    # Render Dynamic Minimap
     minimap_path = f"assets/minimaps/{selected_map.lower()}_minimap.webp"
     try:
         st.image(minimap_path, caption=f"{selected_map} Tactical Layout", use_container_width=True)
     except Exception:
         st.caption(f"🗺️ {selected_map} layout image not found.")
-        
+    
     st.markdown("<br>", unsafe_allow_html=True)
+    
+    # --- NEW: AI DRAFT COACH UI ---
+    st.markdown("##### 🧠 AI Draft Coach")
+    coach_col_a, coach_col_b = st.columns(2)
+    
+    with coach_col_a:
+        st.caption("**Team A Analysis**")
+        for icon, msg in evaluate_draft_synergy(team_a):
+            st.markdown(f"<span style='font-size:0.85em'>{icon} {msg}</span>", unsafe_allow_html=True)
+            
+    with coach_col_b:
+        st.caption("**Team B Analysis**")
+        for icon, msg in evaluate_draft_synergy(team_b):
+            st.markdown(f"<span style='font-size:0.85em'>{icon} {msg}</span>", unsafe_allow_html=True)
+            
+    st.markdown("<br>", unsafe_allow_html=True)
+    # ------------------------------
+    
     predict_clicked = st.button("Generate Prediction", type="primary", use_container_width=True)
-
+    
 # Validation logic triggered on submit
 if predict_clicked:
     has_error = False
