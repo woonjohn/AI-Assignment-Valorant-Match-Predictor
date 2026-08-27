@@ -419,19 +419,21 @@ current_map = st.session_state.get("map_choice", MAPS[0])
 col_left, col_mid, col_right = st.columns([1, 1.3, 1])
 
 with col_left:
-    # Header Control Panel
-    head_a, action_a = st.columns([1.5, 1])
+    # Header Control Panel (Ratios perfectly match the 4.1 total width of the rows below)
+    head_a, col_undo_a, col_clear_a = st.columns([2.9, 0.6, 0.6])
+    
     with head_a:
         st.subheader("Team A Draft")
-    with action_a:
+    with col_undo_a:
         st.markdown("<div style='margin-top: 5px;'></div>", unsafe_allow_html=True)
-        btn1, btn2 = st.columns(2)
-        if btn1.button("🧹", key="clear_a", help="Clear Team A"):
+        if st.button("↩️", key="undo_a", help="Undo Clear", disabled="backup_a" not in st.session_state):
+            for i in range(5): st.session_state[f"a_slot_{i}"] = st.session_state.backup_a[i]
+            st.rerun()
+    with col_clear_a:
+        st.markdown("<div style='margin-top: 5px;'></div>", unsafe_allow_html=True)
+        if st.button("🧹", key="clear_a", help="Clear Team A"):
             st.session_state.backup_a = [st.session_state[f"a_slot_{i}"] for i in range(5)]
             for i in range(5): st.session_state[f"a_slot_{i}"] = 'empty'
-            st.rerun()
-        if btn2.button("↩️", key="undo_a", help="Undo Clear", disabled="backup_a" not in st.session_state):
-            for i in range(5): st.session_state[f"a_slot_{i}"] = st.session_state.backup_a[i]
             st.rerun()
 
     # 1. Define the draft array FIRST
@@ -451,15 +453,17 @@ with col_left:
         st.session_state.team_a_suggestions = None
 
 with col_right:
-    # Header Control Panel
-    action_b, head_b = st.columns([1, 1.5])
-    with action_b:
+    # Header Control Panel (Mirrored for Team B)
+    col_undo_b, col_clear_b, head_b = st.columns([0.6, 0.6, 2.9])
+    
+    with col_undo_b:
         st.markdown("<div style='margin-top: 5px;'></div>", unsafe_allow_html=True)
-        btn1, btn2 = st.columns(2)
-        if btn1.button("↩️", key="undo_b", help="Undo Clear", disabled="backup_b" not in st.session_state):
+        if st.button("↩️", key="undo_b", help="Undo Clear", disabled="backup_b" not in st.session_state):
             for i in range(5): st.session_state[f"b_slot_{i}"] = st.session_state.backup_b[i]
             st.rerun()
-        if btn2.button("🧹", key="clear_b", help="Clear Team B"):
+    with col_clear_b:
+        st.markdown("<div style='margin-top: 5px;'></div>", unsafe_allow_html=True)
+        if st.button("🧹", key="clear_b", help="Clear Team B"):
             st.session_state.backup_b = [st.session_state[f"b_slot_{i}"] for i in range(5)]
             for i in range(5): st.session_state[f"b_slot_{i}"] = 'empty'
             st.rerun()
