@@ -194,74 +194,41 @@ def predict_match_outcome(model, input_df: pd.DataFrame) -> tuple:
 
 def calculate_agent_impact(model, selected_map, predicted_class, team_a_agents, team_b_agents, expected_features):
     """
-    Calculates impact by mathematically deducting the agent's specific pick rate from the 
-    team's raw meta score before scaling, ensuring no scaling boundaries are broken.
+    Calculates feature contribution by temporarily removing an agent, rebuilding the inputs (including Meta Scores), and measuring the probability drop.
     """
     impact_data = []
+    
     winning_team_key = 'A' if predicted_class == 1 else 'B'
     winning_team_agents = team_a_agents if predicted_class == 1 else team_b_agents
     
-    # 1. Get Baseline
+    # Get the baseline prediction
     base_df = build_model_input(selected_map, team_a_agents, team_b_agents, expected_features)
     _, original_prob = predict_match_outcome(model, base_df)
     
-    # 2. Get Raw Meta Scores
-    raw_a_meta = get_team_meta_score(selected_map, team_a_agents)
-    raw_b_meta = get_team_meta_score(selected_map, team_b_agents)
-    
     for agent in winning_team_agents:
-        if agent == 'empty': continue
-        
-        # 3. Find this specific agent's raw pick rate
-        agent_val = 0.0
-        if agents_stats_df is not None:
-            sub = agents_stats_df[agents_stats_df['Map'] == selected_map]
-            if sub.empty: sub = agents_stats_df
-            stat = sub[sub['Agent'] == agent]['Pick_Rate_Num']
-            agent_val = float(stat.iloc[0]) if not stat.empty else 0.0
+        if agent == 'empty': 
+            continue
             
-        # 4. Mathematically deduct their contribution from the raw mean
-        new_a_meta = raw_a_meta
-        new_b_meta = raw_b_meta
-        
+        # 1. Physically remove the agent from the draft
         if winning_team_key == 'A':
-            new_a_meta = max(0.0, ((raw_a_meta * 5) - agent_val) / 5.0)
+            test_a = [a for a in team_a_agents if a != agent]
+            test_b = team_b_agents
         else:
-            new_b_meta = max(0.0, ((raw_b_meta * 5) - agent_val) / 5.0)
+            test_a = team_a_agents
+            test_b = [a for a in team_b_agents if a != agent]
             
-        new_diff = new_a_meta - new_b_meta
+        # 2. Rebuild the dataframe completely so Meta Scores and Scalers recalculate accurately!
+        test_df = build_model_input(selected_map, test_a, test_b, expected_features)
         
-        # 5. Build the test dictionary manually
-        test_dict = {feature: 0.0 for feature in expected_features}
-        if f"Map_{selected_map}" in test_dict: test_dict[f"Map_{selected_map}"] = 1.0
-        
-        for a in team_a_agents:
-            if a != agent and f"Team_A_has_{a}" in test_dict: test_dict[f"Team_A_has_{a}"] = 1.0
-        for b in team_b_agents:
-            if b != agent and f"Team_B_has_{b}" in test_dict: test_dict[f"Team_B_has_{b}"] = 1.0
-            
-        # 6. Apply the Scaler safely to the newly adjusted synthetic scores
-        if scaler is not None:
-            try:
-                raw_num = np.array([[0.5, 0.5, new_a_meta, new_b_meta, new_diff]])
-                scaled_num = scaler.transform(raw_num)[0]
-                test_dict['Team_A_Meta_Score'] = scaled_num[2]
-                test_dict['Team_B_Meta_Score'] = scaled_num[3]
-                test_dict['Meta_Score_Diff'] = scaled_num[4]
-            except:
-                test_dict['Team_A_Meta_Score'] = new_a_meta
-                test_dict['Team_B_Meta_Score'] = new_b_meta
-                test_dict['Meta_Score_Diff'] = new_diff
-        else:
-            test_dict['Team_A_Meta_Score'] = new_a_meta
-            test_dict['Team_B_Meta_Score'] = new_b_meta
-            test_dict['Meta_Score_Diff'] = new_diff
-            
-        # 7. Predict and calculate the drop
-        test_df = pd.DataFrame([test_dict], columns=expected_features)
+        # 3. Rerun prediction
         _, new_prob = predict_match_outcome(model, test_df)
         
-        delta = (original_prob - new_prob) if predicted_class == 1 else ((1 - original_prob) - (1 - new_prob))
+        # 4. Calculate the delta
+        if predicted_class == 1:
+            delta = original_prob - new_prob
+        else:
+            delta = (1 - original_prob) - (1 - new_prob)
+            
         impact_data.append({"Agent": agent.title(), "Win % Contribution": delta * 100})
         
     if impact_data:
