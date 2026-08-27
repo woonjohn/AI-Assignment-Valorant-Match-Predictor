@@ -141,7 +141,7 @@ def get_team_meta_score(map_name: str, team_agents: list) -> float:
     if sub_stats.empty:
         sub_stats = agents_stats_df
     pick_rates = sub_stats[sub_stats['Agent'].isin(team_agents)]['Pick_Rate_Num']
-    return float(pick_rates.sum() / 5.0) if not pick_rates.empty else 0.50
+    return float(pick_rates.mean()) if not pick_rates.empty else 0.50
 
 def build_model_input(selected_map: str, team_a_agents: list, team_b_agents: list, expected_features: list) -> pd.DataFrame:
     """Transforms inputs into the 30-feature vector with scaling."""
