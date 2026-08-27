@@ -497,6 +497,12 @@ prediction_tab, comparison_tab = st.tabs(["Prediction Outcome", "Multi-Model Com
 
 res = st.session_state.prediction_result
 
+# Check if the current UI selections match the data used for the last prediction
+is_outdated = False
+if res is not None:
+    if res['team_a'] != team_a or res['team_b'] != team_b or res['map'] != current_map:
+        is_outdated = True
+
 with prediction_tab:
     if res is None:
         st.caption("Awaiting valid draft inputs. Configure your teams and click 'Generate Prediction' to view outcomes.")
@@ -505,8 +511,8 @@ with prediction_tab:
         res_col_img, res_col_metrics = st.columns([1.5, 1])
         
         with res_col_img:
-            # Render Dynamic Loading Banner smaller and on the left
-            banner_path = f"assets/banners/Loading_Screen_{res['map'].capitalize()}.webp"
+            # Render Dynamic Loading Banner (Uses current map so it updates instantly)
+            banner_path = f"assets/banners/Loading_Screen_{current_map.capitalize()}.webp"
             try:
                 st.image(banner_path, use_container_width=True)
             except Exception:
@@ -514,22 +520,32 @@ with prediction_tab:
                 
         with res_col_metrics:
             st.markdown("### Match Forecast")
-            prob_pct = res['probability'] * 100
             
-            # Display outcome alerts
-            if res['class'] == 1:
-                st.success(f"**Advantage: Team A** \n\nWin Probability: {prob_pct:.1f}%")
+            if is_outdated:
+                # --- PENDING STATE UI ---
+                st.info("🔄 **Pending Prediction** \n\nDraft or map selections have changed. Click 'Generate Prediction' to lock in the new parameters.")
+                st.markdown("<br>", unsafe_allow_html=True)
+                st.caption("Team A Win Probability Gauge:")
+                # Renders an empty progress bar to represent the pending state
+                st.progress(0.0) 
             else:
-                st.warning(f"**Advantage: Team B** \n\nTeam A Win Probability: {prob_pct:.1f}%")
+                # --- ACTIVE PREDICTION UI ---
+                prob_pct = res['probability'] * 100
                 
-            # Add some spacing before the progress bar
-            st.markdown("<br>", unsafe_allow_html=True)
-            st.caption("Team A Win Probability Gauge:")
-            st.progress(float(res['probability']))
+                if res['class'] == 1:
+                    st.success(f"**Advantage: Team A** \n\nWin Probability: {prob_pct:.1f}%")
+                else:
+                    st.warning(f"**Advantage: Team B** \n\nTeam A Win Probability: {prob_pct:.1f}%")
+                    
+                st.markdown("<br>", unsafe_allow_html=True)
+                st.caption("Team A Win Probability Gauge:")
+                st.progress(float(res['probability']))
 
 with comparison_tab:
     if res is None:
         st.caption("Generate a prediction to see how all models evaluate this draft.")
+    elif is_outdated:
+        st.info("🔄 Selections have changed. Click 'Generate Prediction' to update the cross-model comparison.")
     else:
         st.markdown("### Cross-Paradigm Model Comparison")
         st.markdown("Below is the side-by-side output from all 4 trained algorithmic paradigms for the current draft:")
