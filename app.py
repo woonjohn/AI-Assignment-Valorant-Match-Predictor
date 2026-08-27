@@ -252,22 +252,32 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
     stamped_img = ui_images[agent_idx]
     
     if not is_team_b:
-        col_img, col_gap, col_btn = st.columns([0.8, 0.2, 3.0])
+        # Team A: [Image] [Gap] [Text/Change] [Remove]
+        col_img, col_gap, col_btn, col_del = st.columns([0.8, 0.2, 2.5, 0.6])
         with col_img:
-            # Force lossless PNG rendering to prevent JPEG artifacting
             st.image(stamped_img, width=55, output_format="PNG")
         with col_btn:
             st.markdown(f"<p style='text-align: left; margin-bottom: 0.3rem;'><b>{current_agent.title()}</b><br><span style='font-size: 0.75em; color: #9ca3af;'>{role.upper()}</span></p>", unsafe_allow_html=True)
-            if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
+            if st.button("Change", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
                 agent_picker_modal(team_label, team_key, slot_index)
+        with col_del:
+            st.markdown("<div style='margin-top: 15px;'></div>", unsafe_allow_html=True) # Vertically centers the button
+            if st.button("❌", key=f"del_{team_key}_{slot_index}"):
+                st.session_state[f"{team_key}_slot_{slot_index}"] = 'empty'
+                st.rerun()
     else:
-        col_btn, col_gap, col_img = st.columns([3.0, 0.2, 0.8])
+        # Team B: [Remove] [Text/Change] [Gap] [Image]
+        col_del, col_btn, col_gap, col_img = st.columns([0.6, 2.5, 0.2, 0.8])
+        with col_del:
+            st.markdown("<div style='margin-top: 15px;'></div>", unsafe_allow_html=True)
+            if st.button("❌", key=f"del_{team_key}_{slot_index}"):
+                st.session_state[f"{team_key}_slot_{slot_index}"] = 'empty'
+                st.rerun()
         with col_btn:
             st.markdown(f"<p style='text-align: right; margin-bottom: 0.3rem;'><b>{current_agent.title()}</b><br><span style='font-size: 0.75em; color: #9ca3af;'>{role.upper()}</span></p>", unsafe_allow_html=True)
-            if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
+            if st.button("Change", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
                 agent_picker_modal(team_label, team_key, slot_index)
         with col_img:
-            # Force lossless PNG rendering to prevent JPEG artifacting
             st.image(stamped_img, width=55, output_format="PNG")
                 
     return current_agent
@@ -398,7 +408,21 @@ current_map = st.session_state.get("map_choice", MAPS[0])
 col_left, col_mid, col_right = st.columns([1, 1.3, 1])
 
 with col_left:
-    st.subheader("Team A Draft")
+    # Header Control Panel
+    head_a, action_a = st.columns([1.5, 1])
+    with head_a:
+        st.subheader("Team A Draft")
+    with action_a:
+        st.markdown("<div style='margin-top: 5px;'></div>", unsafe_allow_html=True)
+        btn1, btn2 = st.columns(2)
+        if btn1.button("🧹", key="clear_a", help="Clear Team A"):
+            st.session_state.backup_a = [st.session_state[f"a_slot_{i}"] for i in range(5)]
+            for i in range(5): st.session_state[f"a_slot_{i}"] = 'empty'
+            st.rerun()
+        if btn2.button("↩️", key="undo_a", help="Undo Clear", disabled="backup_a" not in st.session_state):
+            for i in range(5): st.session_state[f"a_slot_{i}"] = st.session_state.backup_a[i]
+            st.rerun()
+            
     team_a = [render_slot_trigger("Team A", "a", i, is_team_b=False) for i in range(5)]
 
     # --- Auto-Suggest UI for Team A ---
@@ -418,9 +442,20 @@ with col_left:
         st.session_state.team_a_suggestions = None
 
 with col_right:
-    # Right-align the Team B header to match the mirrored layout
-    st.markdown("<div style='text-align: right'><h3>Team B Draft</h3></div>", unsafe_allow_html=True)
-    team_b = [render_slot_trigger("Team B", "b", i, is_team_b=True) for i in range(5)]
+    # Header Control Panel
+    action_b, head_b = st.columns([1, 1.5])
+    with action_b:
+        st.markdown("<div style='margin-top: 5px;'></div>", unsafe_allow_html=True)
+        btn1, btn2 = st.columns(2)
+        if btn1.button("↩️", key="undo_b", help="Undo Clear", disabled="backup_b" not in st.session_state):
+            for i in range(5): st.session_state[f"b_slot_{i}"] = st.session_state.backup_b[i]
+            st.rerun()
+        if btn2.button("🧹", key="clear_b", help="Clear Team B"):
+            st.session_state.backup_b = [st.session_state[f"b_slot_{i}"] for i in range(5)]
+            for i in range(5): st.session_state[f"b_slot_{i}"] = 'empty'
+            st.rerun()
+    with head_b:
+        st.markdown("<div style='text-align: right'><h3>Team B Draft</h3></div>", unsafe_allow_html=True)
 
     # --- Auto-Suggest UI for Team B ---
     if team_b.count('empty') == 1 and active_model is not None:
