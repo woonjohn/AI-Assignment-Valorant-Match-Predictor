@@ -214,9 +214,11 @@ def agent_picker_modal(team_label, team_key, slot_index):
 # Helper to render the slot button and preview image
 def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
     current_agent = st.session_state[f"{team_key}_slot_{slot_index}"]
+    # Fetch the role, defaulting to 'Unknown' if not found
+    role = AGENT_ROLES.get(current_agent.lower(), 'Unknown')
     
     if not is_team_b:
-        # Team A: [Avatar 20%] [Gap 5%] [Text/Button 75%]
+        # Team A
         col_img, col_gap, col_btn = st.columns([0.8, 0.2, 3.0])
         with col_img:
             try:
@@ -224,14 +226,16 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
             except Exception:
                 st.markdown("👤") 
         with col_btn:
-            st.markdown(f"<p style='text-align: left; margin-bottom: 0.5rem;'><b>{current_agent.title()}</b></p>", unsafe_allow_html=True)
+            # Added Role text in gray, smaller font
+            st.markdown(f"<p style='text-align: left; margin-bottom: 0.3rem;'><b>{current_agent.title()}</b><br><span style='font-size: 0.75em; color: #9ca3af;'>{role.upper()}</span></p>", unsafe_allow_html=True)
             if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
                 agent_picker_modal(team_label, team_key, slot_index)
     else:
-        # Team B: [Text/Button 75%] [Gap 5%] [Avatar 20%]
+        # Team B
         col_btn, col_gap, col_img = st.columns([3.0, 0.2, 0.8])
         with col_btn:
-            st.markdown(f"<p style='text-align: right; margin-bottom: 0.5rem;'><b>{current_agent.title()}</b></p>", unsafe_allow_html=True)
+            # Added Role text in gray, smaller font, right-aligned
+            st.markdown(f"<p style='text-align: right; margin-bottom: 0.3rem;'><b>{current_agent.title()}</b><br><span style='font-size: 0.75em; color: #9ca3af;'>{role.upper()}</span></p>", unsafe_allow_html=True)
             if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
                 agent_picker_modal(team_label, team_key, slot_index)
         with col_img:
