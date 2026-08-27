@@ -437,6 +437,11 @@ with col_mid:
 if predict_clicked:
     has_error = False
 
+    # Validation 0: Check for empty slots
+    if 'empty' in team_a or 'empty' in team_b:
+        st.error("❌ **Incomplete Draft:** Please fill all 10 agent slots before generating a match prediction, or use the Auto-Suggest feature to find a 5th pick.")
+        has_error = True
+    
     # Validation 1: Check for duplicate agents in Team A
     if len(set(team_a)) < 5:
         duplicates_a = [agent.title() for agent in team_a if team_a.count(agent) > 1]
