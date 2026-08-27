@@ -257,7 +257,7 @@ st.divider()
 # 6. DRAFT INPUT & BUSINESS VALIDATIONS
 # ============================================================
 
-col_left, col_mid, col_right = st.columns([1, 1.5, 1])
+col_left, col_mid, col_right = st.columns([1, 0.5, 1])
 
 # Update your columns to use the new trigger
 with col_left:
