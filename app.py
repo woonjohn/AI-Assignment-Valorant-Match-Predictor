@@ -121,7 +121,8 @@ def load_cached_avatars():
             # 4. Flatten to RGB so the web component doesn't crash, and save
             loaded_images.append(background.convert('RGB'))
             
-        except Exception:
+        except Exception as e:
+            print(f"Failed to load {agent}: {e}") 
             loaded_images.append(Image.new('RGB', (100, 100), color='gray'))
             
     return loaded_images
