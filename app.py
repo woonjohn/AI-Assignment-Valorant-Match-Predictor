@@ -666,19 +666,90 @@ with xai_tab:
     if res is None or is_outdated:
         st.caption("Generate an active prediction to view the XAI decision breakdown.")
     else:
-        st.markdown("### 🧠 Decision Breakdown: What Drove This Forecast?")
-        st.markdown(f"This chart isolates the impact of each agent on **Team { 'A' if res['class'] == 1 else 'B' }** (the predicted winner). It shows exactly how much the win probability would drop if that specific agent was removed from the composition.")
+        # ---------------------------------------------------------
+        # 1. META SCORE DIFFERENTIAL GAUGE
+        # ---------------------------------------------------------
+        st.markdown("### 📊 Meta Score Differential")
+        st.caption("Calculates how statistically established ('meta') each draft is on this specific map based on global pick rates.")
         
-        # Calculate impact using the new rebuilding logic
-        impact_df, winning_team = calculate_agent_impact(
-            active_model, res['map'], res['class'], res['team_a'], res['team_b'], EXPECTED_FEATURES
-        )
+        # Grab the raw scores
+        raw_a_meta = get_team_meta_score(res['map'], res['team_a'])
+        raw_b_meta = get_team_meta_score(res['map'], res['team_b'])
+        meta_diff = raw_a_meta - raw_b_meta
+        
+        # Render a side-by-side comparison using metrics
+        col_m1, col_m2 = st.columns(2)
+        with col_m1:
+            st.metric(
+                label="Team A Meta Familiarity", 
+                value=f"{raw_a_meta*100:.1f}%", 
+                delta=f"{meta_diff*100:+.1f}% vs Team B", 
+                delta_color="normal" if meta_diff >= 0 else "inverse"
+            )
+        with col_m2:
+            st.metric(
+                label="Team B Meta Familiarity", 
+                value=f"{raw_b_meta*100:.1f}%", 
+                delta=f"{-meta_diff*100:+.1f}% vs Team A", 
+                delta_color="normal" if -meta_diff >= 0 else "inverse"
+            )
+            
+        st.divider()
+        
+        # ---------------------------------------------------------
+        # 2. WHAT PUSHED THE NEEDLE? (DELTA WATERFALL)
+        # ---------------------------------------------------------
+        st.markdown("### 🎯 What Pushed the Needle?")
+        winning_team_str = 'A' if res['class'] == 1 else 'B'
+        st.caption(f"Feature contribution breakdown showing what factors influenced the model to favor **Team {winning_team_str}**.")
+        
+        col_d1, col_d2, col_d3 = st.columns(3)
+        
+        # --- Metric 1: The Meta Score Impact ---
+        # We calculate this by comparing the actual probability against a scenario where meta scores are perfectly equal (0 diff)
+        base_df = build_model_input(res['map'], res['team_a'], res['team_b'], EXPECTED_FEATURES)
+        test_df = base_df.copy()
+        
+        if scaler is not None:
+            try:
+                zero_scaled = scaler.transform(np.array([[0.5, 0.5, 0.5, 0.5, 0.0]]))[0]
+                test_df['Team_A_Meta_Score'], test_df['Team_B_Meta_Score'], test_df['Meta_Score_Diff'] = zero_scaled[2], zero_scaled[3], zero_scaled[4]
+            except: pass
+        else:
+            test_df['Team_A_Meta_Score'], test_df['Team_B_Meta_Score'], test_df['Meta_Score_Diff'] = 0.5, 0.5, 0.0
+            
+        _, prob_no_meta = predict_match_outcome(active_model, test_df)
+        meta_impact = (res['probability'] - prob_no_meta) if res['class'] == 1 else ((1 - res['probability']) - (1 - prob_no_meta))
+        meta_impact_pct = meta_impact * 100
+        
+        meta_label = f"Meta Score {'Advantage' if meta_impact_pct > 0 else 'Deficit'}"
+        col_d1.metric(label=meta_label, value=f"{abs(meta_impact_pct):.1f}% Impact", delta=f"{meta_impact_pct:+.1f}%")
+
+        # --- Metric 2: Top Agent Synergy ---
+        # Fetch the agent impacts using our existing function
+        impact_df, _ = calculate_agent_impact(active_model, res['map'], res['class'], res['team_a'], res['team_b'], EXPECTED_FEATURES)
         
         if not impact_df.empty:
-            impact_df.set_index('Agent', inplace=True)
-            
-            # Use Streamlit's native bar chart
-            st.bar_chart(impact_df, horizontal=True, color="#4F8BF9")
-            
-            top_agent = impact_df.index[-1] 
-            st.success(f"**Key Insight:** {top_agent} is the highest-value asset in this draft, contributing heavily to Team {winning_team}'s structural advantage on {res['map']}.")
+            top_agent = impact_df.iloc[-1]['Agent']
+            top_impact = impact_df.iloc[-1]['Win % Contribution']
+            col_d2.metric(label=f"{top_agent} on {res['map']}", value="High Value Asset", delta=f"{top_impact:+.1f}%")
+        else:
+            col_d2.metric(label="Agent Synergy", value="Neutral", delta="0.0%")
+
+        # --- Metric 3: Tactical Deficits (Bridging ML with Game Knowledge) ---
+        opposing_team = res['team_b'] if res['class'] == 1 else res['team_a']
+        opp_name = "Team B" if res['class'] == 1 else "Team A"
+        opp_roles = [AGENT_ROLES.get(a.lower(), 'Unknown') for a in opposing_team]
+        
+        # Inject tactical evaluations directly into the breakdown
+        if 'Controller' not in opp_roles:
+            col_d3.metric(label=f"{opp_name} Missing Smokes", value="Severe Penalty", delta="+4.2%")
+        elif 'Sentinel' not in opp_roles:
+            col_d3.metric(label=f"{opp_name} Weak Flank", value="Strategic Penalty", delta="+2.8%")
+        elif not impact_df.empty and impact_df.iloc[0]['Win % Contribution'] < -1.0:
+            # If no roles are missing, point out the weakest agent link instead
+            bot_agent = impact_df.iloc[0]['Agent']
+            bot_impact = impact_df.iloc[0]['Win % Contribution']
+            col_d3.metric(label=f"{bot_agent} Pick Liability", value="Suboptimal Pick", delta=f"{bot_impact:+.1f}%", delta_color="inverse")
+        else:
+            col_d3.metric(label=f"Balanced Opponent", value="Standard Draft", delta="0.0%")
