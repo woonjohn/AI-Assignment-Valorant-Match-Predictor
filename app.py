@@ -192,43 +192,45 @@ def predict_match_outcome(model, input_df: pd.DataFrame) -> tuple:
     except Exception:
         return 0, 0.50
 
-def calculate_agent_impact(model, base_input_df, predicted_class, team_a_agents, team_b_agents):
+def calculate_agent_impact(model, selected_map, predicted_class, team_a_agents, team_b_agents, expected_features):
     """
-    Calculates feature contribution by temporarily removing an agent and measuring the probability drop.
+    Calculates feature contribution by temporarily removing an agent, rebuilding the inputs (including Meta Scores), and measuring the probability drop.
     """
     impact_data = []
     
-    # Determine which team we are analyzing based on who the model predicted to win
     winning_team_key = 'A' if predicted_class == 1 else 'B'
     winning_team_agents = team_a_agents if predicted_class == 1 else team_b_agents
     
-    _, original_prob = predict_match_outcome(model, base_input_df)
+    # Get the baseline prediction
+    base_df = build_model_input(selected_map, team_a_agents, team_b_agents, expected_features)
+    _, original_prob = predict_match_outcome(model, base_df)
     
     for agent in winning_team_agents:
         if agent == 'empty': 
             continue
             
-        # Create a fresh copy of the input matrix
-        test_df = base_input_df.copy()
-        feature_col = f"Team_{winning_team_key}_has_{agent}"
+        # 1. Physically remove the agent from the draft
+        if winning_team_key == 'A':
+            test_a = [a for a in team_a_agents if a != agent]
+            test_b = team_b_agents
+        else:
+            test_a = team_a_agents
+            test_b = [a for a in team_b_agents if a != agent]
+            
+        # 2. Rebuild the dataframe completely so Meta Scores and Scalers recalculate accurately!
+        test_df = build_model_input(selected_map, test_a, test_b, expected_features)
         
-        if feature_col in test_df.columns:
-            # 1. Perturb the data: Flip the agent's presence from 1.0 to 0.0
-            test_df[feature_col] = 0.0 
+        # 3. Rerun prediction
+        _, new_prob = predict_match_outcome(model, test_df)
+        
+        # 4. Calculate the delta
+        if predicted_class == 1:
+            delta = original_prob - new_prob
+        else:
+            delta = (1 - original_prob) - (1 - new_prob)
             
-            # 2. Rerun the prediction without them
-            _, new_prob = predict_match_outcome(model, test_df)
-            
-            # 3. Calculate the delta (How much did the win probability fall?)
-            if predicted_class == 1:
-                delta = original_prob - new_prob
-            else:
-                # If Team B was winning, we want to measure the drop in Team B's probability (1 - Team A prob)
-                delta = (1 - original_prob) - (1 - new_prob)
-                
-            impact_data.append({"Agent": agent.title(), "Win % Contribution": delta * 100})
-            
-    # Convert to a DataFrame and sort by the most impactful agents
+        impact_data.append({"Agent": agent.title(), "Win % Contribution": delta * 100})
+        
     if impact_data:
         impact_df = pd.DataFrame(impact_data).sort_values(by="Win % Contribution", ascending=True)
     else:
@@ -659,7 +661,7 @@ with comparison_tab:
         st.markdown("Below is the side-by-side output from all 4 trained algorithmic paradigms for the current draft:")
         st.dataframe(pd.DataFrame(res['all_results']), use_container_width=True)
 
-# --- NEW EXPLAINABLE AI TAB ---
+# --- EXPLAINABLE AI TAB ---
 with xai_tab:
     if res is None or is_outdated:
         st.caption("Generate an active prediction to view the XAI decision breakdown.")
@@ -667,21 +669,16 @@ with xai_tab:
         st.markdown("### 🧠 Decision Breakdown: What Drove This Forecast?")
         st.markdown(f"This chart isolates the impact of each agent on **Team { 'A' if res['class'] == 1 else 'B' }** (the predicted winner). It shows exactly how much the win probability would drop if that specific agent was removed from the composition.")
         
-        # Rebuild the input dataframe that was used for the prediction
-        input_df = build_model_input(res['map'], res['team_a'], res['team_b'], EXPECTED_FEATURES)
-        
-        # Calculate impact
+        # Calculate impact using the new rebuilding logic
         impact_df, winning_team = calculate_agent_impact(
-            active_model, input_df, res['class'], res['team_a'], res['team_b']
+            active_model, res['map'], res['class'], res['team_a'], res['team_b'], EXPECTED_FEATURES
         )
         
         if not impact_df.empty:
-            # Set 'Agent' as the index so the bar chart automatically uses it for the Y-axis labels
             impact_df.set_index('Agent', inplace=True)
             
-            # Render a horizontal bar chart
+            # Use Streamlit's native bar chart
             st.bar_chart(impact_df, horizontal=True, color="#4F8BF9")
             
-            # Contextual insight
-            top_agent = impact_df.index[-1] # The last one is the highest because we sorted ascending
+            top_agent = impact_df.index[-1] 
             st.success(f"**Key Insight:** {top_agent} is the highest-value asset in this draft, contributing heavily to Team {winning_team}'s structural advantage on {res['map']}.")
