@@ -319,10 +319,22 @@ def evaluate_draft_synergy(team_agents):
     return feedback
 
 def recommend_optimal_agent(team_key, current_draft, opposing_draft, selected_map, model, expected_features):
-    """Simulates all available agents in the empty slot and returns the top 3 choices."""
+    """Simulates agents to find the best 5th pick, strictly enforcing standard composition rules."""
     valid_agents = [a for a in AGENTS if a != 'empty']
-    # Filter out agents already drafted by BOTH teams (assuming no mirror matchups allowed)
     available_agents = [a for a in valid_agents if a not in current_draft and a not in opposing_draft]
+    
+    # --- NEW: COMPOSITION ROLE ENFORCEMENT ---
+    # 1. Identify which roles the team already has
+    roles_present = [AGENT_ROLES.get(agent.lower(), 'Unknown') for agent in current_draft if agent != 'empty']
+    
+    # 2. Identify strictly missing core roles
+    core_roles = ['Controller', 'Sentinel', 'Initiator', 'Duelist']
+    missing_roles = [role for role in core_roles if role not in roles_present]
+    
+    # 3. If roles are missing, force the AI to only pick from agents that fill those gaps
+    if missing_roles:
+        available_agents = [a for a in available_agents if AGENT_ROLES.get(a.lower(), 'Unknown') in missing_roles]
+    # -----------------------------------------
     
     recommendations = []
     
@@ -338,7 +350,7 @@ def recommend_optimal_agent(team_key, current_draft, opposing_draft, selected_ma
             
         _, prob = predict_match_outcome(model, input_df)
         
-        # If simulating Team A, we want max probability. If Team B, we want min Team A probability (1 - prob)
+        # If simulating Team A, we want max probability. If Team B, we want min Team A probability
         win_chance = prob if team_key == 'a' else (1 - prob)
         recommendations.append((candidate, win_chance))
         
