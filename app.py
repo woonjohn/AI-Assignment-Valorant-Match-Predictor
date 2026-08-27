@@ -210,22 +210,20 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
     current_agent = st.session_state[f"{team_key}_slot_{slot_index}"]
     
     if not is_team_b:
-        # Team A: [Avatar] [Gap inside col_btn] [Text/Button]
-        col_img, col_btn = st.columns([0.8, 3.2])
+        # Team A: [Avatar 20%] [Gap 5%] [Text/Button 75%]
+        col_img, col_gap, col_btn = st.columns([0.8, 0.2, 3.0])
         with col_img:
             try:
                 st.image(f"assets/agents/{current_agent.capitalize()}_icon.webp", width=55)
             except Exception:
                 st.markdown("👤") 
         with col_btn:
-            # P tag ensures vertical margins match standard text
             st.markdown(f"<p style='text-align: left; margin-bottom: 0.5rem;'><b>{current_agent.title()}</b></p>", unsafe_allow_html=True)
             if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
                 agent_picker_modal(team_label, team_key, slot_index)
     else:
-        # Team B: [Text/Button] [Spacer Column] [Avatar]
-        # The 0.4 spacer physically pushes the 0.4 image column to the far right
-        col_btn, col_gap, col_img = st.columns([3.2, 0.4, 0.4])
+        # Team B: [Text/Button 75%] [Gap 5%] [Avatar 20%]
+        col_btn, col_gap, col_img = st.columns([3.0, 0.2, 0.8])
         with col_btn:
             st.markdown(f"<p style='text-align: right; margin-bottom: 0.5rem;'><b>{current_agent.title()}</b></p>", unsafe_allow_html=True)
             if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
@@ -237,7 +235,6 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
                 st.markdown("👤") 
                 
     return current_agent
-
 # ============================================================
 # 4. SIDEBAR & CONTROLS
 # ============================================================
