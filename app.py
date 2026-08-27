@@ -382,9 +382,12 @@ with col_left:
     team_a = [render_slot_trigger("Team A", "a", i, is_team_b=False) for i in range(5)]
 
     # --- Auto-Suggest UI for Team A ---
-    if team_a.count('empty') == 1 and active_model is not None:
+if team_a.count('empty') == 1 and active_model is not None:
         if st.button("✨ Auto-Suggest 5th Pick", key="suggest_a", use_container_width=True):
-            top_3 = recommend_optimal_agent('a', team_a, team_b, selected_map, active_model, EXPECTED_FEATURES)
+            # Fetch Team B's current state from memory since the variable isn't defined yet!
+            current_team_b = [st.session_state[f"b_slot_{i}"] for i in range(5)]
+            
+            top_3 = recommend_optimal_agent('a', team_a, current_team_b, selected_map, active_model, EXPECTED_FEATURES)
             st.success("Top Recommendations:")
             for rank, (agent, win_prob) in enumerate(top_3):
                 st.markdown(f"**{rank+1}. {agent.title()}** (+{win_prob*100:.1f}% Win Rate)")
@@ -397,7 +400,10 @@ with col_right:
     # --- Auto-Suggest UI for Team B ---
     if team_b.count('empty') == 1 and active_model is not None:
         if st.button("✨ Auto-Suggest 5th Pick", key="suggest_b", use_container_width=True):
-            top_3 = recommend_optimal_agent('b', team_b, team_a, selected_map, active_model, EXPECTED_FEATURES)
+            # Fetch Team A's current state from memory to ensure absolute accuracy
+            current_team_a = [st.session_state[f"a_slot_{i}"] for i in range(5)]
+            
+            top_3 = recommend_optimal_agent('b', team_b, current_team_a, selected_map, active_model, EXPECTED_FEATURES)
             st.info("Top Recommendations:")
             for rank, (agent, win_prob) in enumerate(top_3):
                 st.markdown(f"**{rank+1}. {agent.title()}** (+{win_prob*100:.1f}% Win Rate)")
