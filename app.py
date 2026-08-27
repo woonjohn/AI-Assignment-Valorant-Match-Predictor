@@ -5,6 +5,7 @@ import pandas as pd
 import numpy as np
 import joblib
 import os
+import io
 import warnings
 
 # Suppress sklearn version warnings
