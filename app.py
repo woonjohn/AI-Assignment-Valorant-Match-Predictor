@@ -220,27 +220,39 @@ def predict_all_models(models_dict: dict, input_df: pd.DataFrame) -> list:
 
 @st.dialog("Select Agent")
 def agent_picker_modal(team_label, team_key, slot_index):
-    agent_captions = [agent.title() for agent in AGENTS]
+    # 1. Smart Search Bar
+    search_query = st.text_input("🔍 Search by Name or Role...", placeholder="e.g. 'Duelist' or 'Jett'").lower()
+    st.markdown("<br>", unsafe_allow_html=True)
     
-    # Grab the first item from the cache tuple (Modal Images)
-    modal_images, _ = load_cached_avatars() 
-
-    current_agent = st.session_state[f"{team_key}_slot_{slot_index}"]
-    default_idx = AGENTS.index(current_agent) if current_agent in AGENTS else 0
-
-    selected_index = image_select(
-        label=f"Choose an operative for {team_label} Slot {slot_index + 1}",
-        images=modal_images,
-        captions=agent_captions,
-        index=default_idx,
-        use_container_width=True,
-        return_value="index"
-    )
+    # 2. Grab the crisp, transparent UI images (Ignore the flattened modal images)
+    _, ui_images = load_cached_avatars() 
     
-    if st.button("Confirm Selection", type="primary"):
-        if selected_index is not None:
-            st.session_state[f"{team_key}_slot_{slot_index}"] = AGENTS[selected_index]
-            st.rerun()
+    # 3. Filter logic
+    filtered_agents = []
+    filtered_images = []
+    
+    for idx, agent in enumerate(AGENTS):
+        role = AGENT_ROLES.get(agent.lower(), '').lower()
+        # Allows searching by either the agent's name or their role
+        if search_query in agent.lower() or search_query in role:
+            filtered_agents.append(agent)
+            filtered_images.append(ui_images[idx])
+            
+    if not filtered_agents:
+        st.caption("No operatives found matching your search.")
+        return
+
+    # 4. Render as a clickable 4-column grid
+    cols = st.columns(4)
+    for i, agent in enumerate(filtered_agents):
+        with cols[i % 4]:
+            # Renders the transparent PNG
+            st.image(filtered_images[i], use_container_width=True, output_format="PNG")
+            
+            # 1-Click Auto-Accept Button
+            if st.button(agent.title(), key=f"sel_{team_key}_{slot_index}_{agent}", use_container_width=True):
+                st.session_state[f"{team_key}_slot_{slot_index}"] = agent
+                st.rerun() # Instantly saves and closes the modal
 
 # Helper to render the slot button and preview image
 def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
