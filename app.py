@@ -187,18 +187,20 @@ def agent_picker_modal(team_label, team_key, slot_index):
     # Load from RAM (Instant)
     loaded_images = load_cached_avatars()
 
-    selected_index = image_select(
+    # Removed the unsupported kwargs (return_value and use_container_width)
+    selected_img = image_select(
         label=f"Choose an operative for {team_label} Slot {slot_index + 1}",
         images=loaded_images,
-        captions=agent_captions,
-        use_container_width=True,
-        return_value="index" 
+        captions=agent_captions
     )
     
     if st.button("Confirm Selection", type="primary"):
-        if selected_index is not None:
+        # Look up the selected image in our list to find its matching agent index
+        if selected_img in loaded_images:
+            selected_index = loaded_images.index(selected_img)
             agent_name = AGENTS[selected_index]
-            # BUG FIX: Save to the correct team_key ('a' or 'b')
+            
+            # Save and update UI
             st.session_state[f"{team_key}_slot_{slot_index}"] = agent_name
             st.rerun()
 
