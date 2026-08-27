@@ -183,7 +183,6 @@ def predict_all_models(models_dict: dict, input_df: pd.DataFrame) -> list:
     return results
 
 @st.dialog("Select Agent")
-@st.dialog("Select Agent")
 def agent_picker_modal(team_label, team_key, slot_index):
     agent_captions = [agent.title() for agent in AGENTS]
     loaded_images = load_cached_avatars()
