@@ -402,7 +402,6 @@ st.divider()
 # 6. DRAFT INPUT & BUSINESS VALIDATIONS
 # ============================================================
 
-# Fetch the map from memory BEFORE rendering the columns to prevent NameErrors
 current_map = st.session_state.get("map_choice", MAPS[0])
 
 col_left, col_mid, col_right = st.columns([1, 1.3, 1])
@@ -422,23 +421,21 @@ with col_left:
         if btn2.button("↩️", key="undo_a", help="Undo Clear", disabled="backup_a" not in st.session_state):
             for i in range(5): st.session_state[f"a_slot_{i}"] = st.session_state.backup_a[i]
             st.rerun()
-            
+
+    # 1. Define the draft array FIRST
     team_a = [render_slot_trigger("Team A", "a", i, is_team_b=False) for i in range(5)]
 
-    # --- Auto-Suggest UI for Team A ---
+    # 2. THEN run the Auto-Suggest check
     if team_a.count('empty') == 1 and active_model is not None:
         if st.button("✨ Auto-Suggest 5th Pick", key="suggest_a", use_container_width=True):
             current_team_b = [st.session_state[f"b_slot_{i}"] for i in range(5)]
-            # Save the results to memory instead of just printing them
             st.session_state.team_a_suggestions = recommend_optimal_agent('a', team_a, current_team_b, current_map, active_model, EXPECTED_FEATURES)
         
-        # If there are saved suggestions in memory, render them regardless of button clicks
         if getattr(st.session_state, 'team_a_suggestions', None):
             st.success("Top Recommendations:")
             for rank, (agent, win_prob) in enumerate(st.session_state.team_a_suggestions):
                 st.markdown(f"**{rank+1}. {agent.title()}** (➡️ {win_prob*100:.1f}% Win Chance)")
     else:
-        # Clear memory if the slot is no longer empty
         st.session_state.team_a_suggestions = None
 
 with col_right:
@@ -457,16 +454,21 @@ with col_right:
     with head_b:
         st.markdown("<div style='text-align: right'><h3>Team B Draft</h3></div>", unsafe_allow_html=True)
 
-    # --- Auto-Suggest UI for Team B ---
+    # 1. Define the draft array FIRST
+    team_b = [render_slot_trigger("Team B", "b", i, is_team_b=True) for i in range(5)]
+
+    # 2. THEN run the Auto-Suggest check
     if team_b.count('empty') == 1 and active_model is not None:
         if st.button("✨ Auto-Suggest 5th Pick", key="suggest_b", use_container_width=True):
             current_team_a = [st.session_state[f"a_slot_{i}"] for i in range(5)]
+            st.session_state.team_b_suggestions = recommend_optimal_agent('b', team_b, current_team_a, current_map, active_model, EXPECTED_FEATURES)
             
-            # Use current_map here instead of selected_map
-            top_3 = recommend_optimal_agent('b', team_b, current_team_a, current_map, active_model, EXPECTED_FEATURES)
+        if getattr(st.session_state, 'team_b_suggestions', None):
             st.info("Top Recommendations:")
-            for rank, (agent, win_prob) in enumerate(top_3):
-                st.markdown(f"**{rank+1}. {agent.title()}** (+{win_prob*100:.1f}% Win Rate)")
+            for rank, (agent, win_prob) in enumerate(st.session_state.team_b_suggestions):
+                st.markdown(f"**{rank+1}. {agent.title()}** (➡️ {win_prob*100:.1f}% Win Chance)")
+    else:
+        st.session_state.team_b_suggestions = None
 
 with col_mid:
     st.subheader("Match Setup")
