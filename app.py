@@ -206,21 +206,34 @@ def agent_picker_modal(team_label, team_key, slot_index):
             st.rerun()
 
 # Helper to render the slot button and preview image
-def render_slot_trigger(team_label, team_key, slot_index):
+def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
     current_agent = st.session_state[f"{team_key}_slot_{slot_index}"]
     
-    col_img, col_btn = st.columns([1, 3])
-    with col_img:
-        try:
-            st.image(f"assets/agents/{current_agent.capitalize()}_icon.webp", width=55)
-        except Exception:
-            st.markdown("👤") 
-            
-    with col_btn:
-        st.markdown(f"**{current_agent.title()}**")
-        if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}"):
-            # Passes team_label, team_key, and slot_index
-            agent_picker_modal(team_label, team_key, slot_index)
+    if not is_team_b:
+        # Team A: Avatar on Left, Text/Button on Right
+        col_img, col_btn = st.columns([1, 3])
+        with col_img:
+            try:
+                st.image(f"assets/agents/{current_agent.capitalize()}_icon.webp", width=55)
+            except Exception:
+                st.markdown("👤") 
+        with col_btn:
+            st.markdown(f"**{current_agent.title()}**")
+            if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
+                agent_picker_modal(team_label, team_key, slot_index)
+    else:
+        # Team B: Text/Button on Left, Avatar on Right (Mirrored)
+        col_btn, col_img = st.columns([3, 1])
+        with col_btn:
+            st.markdown(f"<div style='text-align: right'><b>{current_agent.title()}</b></div>", unsafe_allow_html=True)
+            if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
+                agent_picker_modal(team_label, team_key, slot_index)
+        with col_img:
+            try:
+                st.image(f"assets/agents/{current_agent.capitalize()}_icon.webp", width=55)
+            except Exception:
+                st.markdown("👤") 
+                
     return current_agent
 
 # ============================================================
