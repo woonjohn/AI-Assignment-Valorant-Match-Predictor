@@ -412,7 +412,7 @@ with col_left:
         if getattr(st.session_state, 'team_a_suggestions', None):
             st.success("Top Recommendations:")
             for rank, (agent, win_prob) in enumerate(st.session_state.team_a_suggestions):
-                st.markdown(f"**{rank+1}. {agent.title()}** (+{win_prob*100:.1f}% Win Rate)")
+                st.markdown(f"**{rank+1}. {agent.title()}** (➡️ {win_prob*100:.1f}% Win Chance)")
     else:
         # Clear memory if the slot is no longer empty
         st.session_state.team_a_suggestions = None
