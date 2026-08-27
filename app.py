@@ -75,7 +75,7 @@ EXPECTED_FEATURES = [
 ]
 
 MAPS = ['Abyss', 'Ascent', 'Bind', 'Breeze', 'Corrode', 'Fracture', 'Haven', 'Lotus', 'Pearl', 'Split']
-AGENTS = ['astra', 'breach', 'brimstone', 'chamber', 'clove', 'cypher', 'deadlock', 'fade', 'gekko', 'harbor', 'iso', 'jett', 'kayo', 'killjoy', 'miks', 'neon', 'omen', 'phoenix', 'raze', 'reyna', 'sage', 'skye', 'sova', 'tejo', 'veto', 'viper', 'vyse', 'waylay', 'yoru']
+AGENTS = ['empty', 'astra', 'breach', 'brimstone', 'chamber', 'clove', 'cypher', 'deadlock', 'fade', 'gekko', 'harbor', 'iso', 'jett', 'kayo', 'killjoy', 'miks', 'neon', 'omen', 'phoenix', 'raze', 'reyna', 'sage', 'skye', 'sova', 'tejo', 'veto', 'viper', 'vyse', 'waylay', 'yoru']
 # Agent Role Classifications
 AGENT_ROLES = {
     'brimstone': 'Controller', 'viper': 'Controller', 'omen': 'Controller', 'astra': 'Controller', 'harbor': 'Controller', 'clove': 'Controller', 'miks': 'Controller',
@@ -99,6 +99,12 @@ def load_cached_avatars():
         role_path = f"assets/roles/{role_name}.png" 
         
         try:
+            if agent == 'empty':
+                blank_img = Image.new('RGBA', (110, 110), (40, 42, 53, 255)) # Lighter dark box
+                ui_images.append(blank_img)
+                modal_images.append(blank_img.convert('RGB'))
+                continue
+                
             # Open original high-res webp
             img = Image.open(agent_path).convert("RGBA")
             
@@ -306,6 +312,34 @@ def evaluate_draft_synergy(team_agents):
         feedback.append(("ℹ️", "Unconventional composition: heavily skewed role distribution."))
         
     return feedback
+
+def recommend_optimal_agent(team_key, current_draft, opposing_draft, selected_map, model, expected_features):
+    """Simulates all available agents in the empty slot and returns the top 3 choices."""
+    valid_agents = [a for a in AGENTS if a != 'empty']
+    # Filter out agents already drafted by BOTH teams (assuming no mirror matchups allowed)
+    available_agents = [a for a in valid_agents if a not in current_draft and a not in opposing_draft]
+    
+    recommendations = []
+    
+    for candidate in available_agents:
+        # Create a test draft by replacing 'empty' with the candidate
+        test_draft = [candidate if slot == 'empty' else slot for slot in current_draft]
+        
+        # Build the dataframe correctly based on which team we are simulating
+        if team_key == 'a':
+            input_df = build_model_input(selected_map, test_draft, opposing_draft, expected_features)
+        else:
+            input_df = build_model_input(selected_map, opposing_draft, test_draft, expected_features)
+            
+        _, prob = predict_match_outcome(model, input_df)
+        
+        # If simulating Team A, we want max probability. If Team B, we want min Team A probability (1 - prob)
+        win_chance = prob if team_key == 'a' else (1 - prob)
+        recommendations.append((candidate, win_chance))
+        
+    # Sort by highest win chance and grab the top 3
+    recommendations.sort(key=lambda x: x[1], reverse=True)
+    return recommendations[:3]
     
 # ============================================================
 # 4. SIDEBAR & CONTROLS
