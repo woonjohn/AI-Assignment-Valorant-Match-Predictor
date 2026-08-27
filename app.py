@@ -89,43 +89,42 @@ AGENT_ROLES = {
 #CACHED LOADER: Loads and converts 29 images into memory once
 @st.cache_resource
 def load_cached_avatars():
-    loaded_images = []
+    modal_images = []
+    ui_images = []
+    
     for agent in AGENTS:
         agent_path = f"assets/agents/{agent.capitalize()}_icon.webp"
         role_name = AGENT_ROLES.get(agent.lower(), 'unknown').lower()
-        role_path = f"assets/roles/{role_name}.png"
+        
+        # NOTE: Ensure files in GitHub are strictly lowercase: controller.png, duelist.png
+        role_path = f"assets/roles/{role_name}.png" 
         
         try:
-            # 1. Load the main agent image
+            # Load crisp transparent image
             img = Image.open(agent_path).convert("RGBA")
             
-            # 2. Create the dark Valorant background and paste the agent
-            background = Image.new('RGBA', img.size, (25, 27, 34, 255))
-            background.paste(img, (0, 0), mask=img)
-            
-            # 3. If we have the role icon, stamp it on the bottom left
+            # Stamp the role icon if the file is successfully found
             if os.path.exists(role_path):
                 role_img = Image.open(role_path).convert("RGBA")
-                
-                # Resize the role icon to be 28% of the avatar's total width
                 icon_size = int(img.width * 0.28)
                 role_img = role_img.resize((icon_size, icon_size), Image.Resampling.LANCZOS)
+                # Paste stamp onto the transparent avatar
+                img.paste(role_img, (4, img.height - icon_size - 4), mask=role_img)
                 
-                # Calculate X, Y coordinates for bottom-left with a 4px margin
-                pos_x = 4
-                pos_y = background.height - icon_size - 4
-                
-                # Paste the role icon using its own transparency as a mask
-                background.paste(role_img, (pos_x, pos_y), mask=role_img)
-                
-            # 4. Flatten to RGB so the web component doesn't crash, and save
-            loaded_images.append(background.convert('RGB'))
+            # Save the crisp transparent version for the Main UI
+            ui_images.append(img)
+            
+            # Create a flattened RGB version ONLY for the Modal
+            modal_bg = Image.new('RGBA', img.size, (25, 27, 34, 255))
+            modal_bg.paste(img, (0, 0), mask=img)
+            modal_images.append(modal_bg.convert('RGB'))
             
         except Exception as e:
-            print(f"Failed to load {agent}: {e}") 
-            loaded_images.append(Image.new('RGB', (100, 100), color='gray'))
+            fallback = Image.new('RGB', (100, 100), color='gray')
+            ui_images.append(fallback)
+            modal_images.append(fallback)
             
-    return loaded_images
+    return modal_images, ui_images
     
 def get_team_meta_score(map_name: str, team_agents: list) -> float:
     """Calculates team meta pick rate with safe fallback."""
@@ -215,14 +214,16 @@ def predict_all_models(models_dict: dict, input_df: pd.DataFrame) -> list:
 @st.dialog("Select Agent")
 def agent_picker_modal(team_label, team_key, slot_index):
     agent_captions = [agent.title() for agent in AGENTS]
-    loaded_images = load_cached_avatars()
+    
+    # Grab the first item from the cache tuple (Modal Images)
+    modal_images, _ = load_cached_avatars() 
 
     current_agent = st.session_state[f"{team_key}_slot_{slot_index}"]
     default_idx = AGENTS.index(current_agent) if current_agent in AGENTS else 0
 
     selected_index = image_select(
         label=f"Choose an operative for {team_label} Slot {slot_index + 1}",
-        images=loaded_images,
+        images=modal_images,
         captions=agent_captions,
         index=default_idx,
         use_container_width=True,
@@ -231,7 +232,6 @@ def agent_picker_modal(team_label, team_key, slot_index):
     
     if st.button("Confirm Selection", type="primary"):
         if selected_index is not None:
-            # Updates 'a_slot_X' or 'b_slot_X' directly
             st.session_state[f"{team_key}_slot_{slot_index}"] = AGENTS[selected_index]
             st.rerun()
 
@@ -240,33 +240,28 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
     current_agent = st.session_state[f"{team_key}_slot_{slot_index}"]
     role = AGENT_ROLES.get(current_agent.lower(), 'Unknown')
     
-    # 1. Grab the stamped images from RAM
-    cached_images = load_cached_avatars()
+    # Grab the second item from the cache tuple (Crisp UI Images)
+    _, ui_images = load_cached_avatars()
     
-    # 2. Find the index of the current agent to match the image
     agent_idx = AGENTS.index(current_agent) if current_agent in AGENTS else 0
-    stamped_img = cached_images[agent_idx]
+    stamped_img = ui_images[agent_idx]
     
     if not is_team_b:
-        # Team A
         col_img, col_gap, col_btn = st.columns([0.8, 0.2, 3.0])
         with col_img:
-            # 3. Render the stamped image instead of the raw file
-            st.image(stamped_img, width=55)
+            st.image(stamped_img, width=55) # Renders lossless PNG
         with col_btn:
             st.markdown(f"<p style='text-align: left; margin-bottom: 0.3rem;'><b>{current_agent.title()}</b><br><span style='font-size: 0.75em; color: #9ca3af;'>{role.upper()}</span></p>", unsafe_allow_html=True)
             if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
                 agent_picker_modal(team_label, team_key, slot_index)
     else:
-        # Team B
         col_btn, col_gap, col_img = st.columns([3.0, 0.2, 0.8])
         with col_btn:
             st.markdown(f"<p style='text-align: right; margin-bottom: 0.3rem;'><b>{current_agent.title()}</b><br><span style='font-size: 0.75em; color: #9ca3af;'>{role.upper()}</span></p>", unsafe_allow_html=True)
             if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
                 agent_picker_modal(team_label, team_key, slot_index)
         with col_img:
-            # 3. Render the stamped image instead of the raw file
-            st.image(stamped_img, width=55)
+            st.image(stamped_img, width=55) # Renders lossless PNG
                 
     return current_agent
 
