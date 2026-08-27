@@ -90,19 +90,41 @@ AGENT_ROLES = {
 def load_cached_avatars():
     loaded_images = []
     for agent in AGENTS:
-        path = f"assets/agents/{agent.capitalize()}_icon.webp"
+        agent_path = f"assets/agents/{agent.capitalize()}_icon.webp"
+        role_name = AGENT_ROLES.get(agent.lower(), 'unknown').lower()
+        role_path = f"assets/roles/{role_name}.png"
+        
         try:
-            img = Image.open(path)
-            if img.mode == 'RGBA':
-                background = Image.new('RGB', img.size, (25, 27, 34))
-                background.paste(img, mask=img.split()[3])
-                loaded_images.append(background)
-            else:
-                loaded_images.append(img.convert('RGB'))
+            # 1. Load the main agent image
+            img = Image.open(agent_path).convert("RGBA")
+            
+            # 2. Create the dark Valorant background and paste the agent
+            background = Image.new('RGBA', img.size, (25, 27, 34, 255))
+            background.paste(img, (0, 0), mask=img)
+            
+            # 3. If we have the role icon, stamp it on the bottom left
+            if os.path.exists(role_path):
+                role_img = Image.open(role_path).convert("RGBA")
+                
+                # Resize the role icon to be 28% of the avatar's total width
+                icon_size = int(img.width * 0.28)
+                role_img = role_img.resize((icon_size, icon_size), Image.Resampling.LANCZOS)
+                
+                # Calculate X, Y coordinates for bottom-left with a 4px margin
+                pos_x = 4
+                pos_y = background.height - icon_size - 4
+                
+                # Paste the role icon using its own transparency as a mask
+                background.paste(role_img, (pos_x, pos_y), mask=role_img)
+                
+            # 4. Flatten to RGB so the web component doesn't crash, and save
+            loaded_images.append(background.convert('RGB'))
+            
         except Exception:
             loaded_images.append(Image.new('RGB', (100, 100), color='gray'))
+            
     return loaded_images
-
+    
 def get_team_meta_score(map_name: str, team_agents: list) -> float:
     """Calculates team meta pick rate with safe fallback."""
     if agents_stats_df is None:
