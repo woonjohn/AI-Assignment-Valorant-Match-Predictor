@@ -270,16 +270,16 @@ st.divider()
 # 6. DRAFT INPUT & BUSINESS VALIDATIONS
 # ============================================================
 
-col_left, col_mid, col_right = st.columns([1, 1.5, 1])
+col_left, col_mid, col_right = st.columns([1, 1.3, 1])
 
-# Update your columns to use the new trigger
 with col_left:
     st.subheader("Team A Draft")
-    team_a = [render_slot_trigger("Team A", "a", i) for i in range(5)]
+    team_a = [render_slot_trigger("Team A", "a", i, is_team_b=False) for i in range(5)]
 
 with col_right:
-    st.subheader("Team B Draft")
-    team_b = [render_slot_trigger("Team B", "b", i) for i in range(5)]
+    # Right-align the Team B header to match the mirrored layout
+    st.markdown("<div style='text-align: right'><h3>Team B Draft</h3></div>", unsafe_allow_html=True)
+    team_b = [render_slot_trigger("Team B", "b", i, is_team_b=True) for i in range(5)]
 
 with col_mid:
     st.subheader("Match Setup")
@@ -293,7 +293,7 @@ with col_mid:
         st.caption(f"🗺️ {selected_map} layout image not found.")
         
     st.markdown("<br>", unsafe_allow_html=True)
-    predict_clicked = st.button("Generate Prediction", type="primary", use_container_width=True)  
+    predict_clicked = st.button("Generate Prediction", type="primary", use_container_width=True)
 
 # Validation logic triggered on submit
 if predict_clicked:
