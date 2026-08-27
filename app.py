@@ -390,16 +390,20 @@ with col_left:
     team_a = [render_slot_trigger("Team A", "a", i, is_team_b=False) for i in range(5)]
 
     # --- Auto-Suggest UI for Team A ---
-    # (Fixed indentation so it stays inside col_left)
     if team_a.count('empty') == 1 and active_model is not None:
         if st.button("✨ Auto-Suggest 5th Pick", key="suggest_a", use_container_width=True):
             current_team_b = [st.session_state[f"b_slot_{i}"] for i in range(5)]
-            
-            # Use current_map here instead of selected_map
-            top_3 = recommend_optimal_agent('a', team_a, current_team_b, current_map, active_model, EXPECTED_FEATURES)
+            # Save the results to memory instead of just printing them
+            st.session_state.team_a_suggestions = recommend_optimal_agent('a', team_a, current_team_b, current_map, active_model, EXPECTED_FEATURES)
+        
+        # If there are saved suggestions in memory, render them regardless of button clicks
+        if getattr(st.session_state, 'team_a_suggestions', None):
             st.success("Top Recommendations:")
-            for rank, (agent, win_prob) in enumerate(top_3):
+            for rank, (agent, win_prob) in enumerate(st.session_state.team_a_suggestions):
                 st.markdown(f"**{rank+1}. {agent.title()}** (+{win_prob*100:.1f}% Win Rate)")
+    else:
+        # Clear memory if the slot is no longer empty
+        st.session_state.team_a_suggestions = None
 
 with col_right:
     # Right-align the Team B header to match the mirrored layout
