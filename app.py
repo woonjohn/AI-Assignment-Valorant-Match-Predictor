@@ -330,59 +330,20 @@ with prediction_tab:
     if res is None:
         st.caption("Awaiting valid draft inputs. Configure your teams and click 'Generate Prediction' to view outcomes.")
     else:
-        # Create a side-by-side layout for the result tab
-        res_col_img, res_col_metrics = st.columns([1.5, 1])
-        
-        with res_col_img:
-            # Render Dynamic Loading Banner smaller and on the left
-            banner_path = f"assets/banners/Loading_Screen_{res['map'].capitalize()}.webp"
-            try:
-                st.image(banner_path, use_container_width=True)
-            except Exception:
-                st.caption("Map banner not available.")
-                
-        with res_col_metrics:
-            st.markdown("### Match Forecast")
-            prob_pct = res['probability'] * 100
+        # Render Dynamic Loading Banner
+        banner_path = f"assets/banners/Loading_Screen_{res['map'].capitalize()}.webp"
+        try:
+            st.image(banner_path, use_container_width=True)
+        except Exception:
+            pass
             
-            # Display outcome alerts
-            if res['class'] == 1:
-                st.success(f"**Advantage: Team A** \n\nWin Probability: {prob_pct:.1f}%")
-            else:
-                st.warning(f"**Advantage: Team B** \n\nTeam A Win Probability: {prob_pct:.1f}%")
-                
-            # Add some spacing before the progress bar
-            st.markdown("<br>", unsafe_allow_html=True)
-            st.caption("Team A Win Probability Gauge:")
-            st.progress(float(res['probability']))with prediction_tab:
-    if res is None:
-        st.caption("Awaiting valid draft inputs. Configure your teams and click 'Generate Prediction' to view outcomes.")
-    else:
-        # Create a side-by-side layout for the result tab
-        res_col_img, res_col_metrics = st.columns([1.5, 1])
-        
-        with res_col_img:
-            # Render Dynamic Loading Banner smaller and on the left
-            banner_path = f"assets/banners/Loading_Screen_{res['map'].capitalize()}.webp"
-            try:
-                st.image(banner_path, use_container_width=True)
-            except Exception:
-                st.caption("Map banner not available.")
-                
-        with res_col_metrics:
-            st.markdown("### Match Forecast")
-            prob_pct = res['probability'] * 100
+        prob_pct = res['probability'] * 100
+        if res['class'] == 1:
+            st.success(f"**Advantage: Team A** (Win Probability: {prob_pct:.1f}%)")
+        else:
+            st.warning(f"**Advantage: Team B** (Team A Win Probability: {prob_pct:.1f}%)")
             
-            # Display outcome alerts
-            if res['class'] == 1:
-                st.success(f"**Advantage: Team A** \n\nWin Probability: {prob_pct:.1f}%")
-            else:
-                st.warning(f"**Advantage: Team B** \n\nTeam A Win Probability: {prob_pct:.1f}%")
-                
-            # Add some spacing before the progress bar
-            st.markdown("<br>", unsafe_allow_html=True)
-            st.caption("Team A Win Probability Gauge:")
-            st.progress(float(res['probability']))
+        st.progress(float(res['probability']))
 
 with comparison_tab:
     if res is None:
