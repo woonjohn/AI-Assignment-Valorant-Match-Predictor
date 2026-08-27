@@ -1,3 +1,4 @@
+%%writefile "/content/drive/MyDrive/Supervised Machine Learning/streamlit/app.py"
 from PIL import Image
 from streamlit_image_select import image_select
 import streamlit as st
@@ -78,6 +79,25 @@ AGENTS = ['astra', 'breach', 'brimstone', 'chamber', 'clove', 'cypher', 'deadloc
 # ============================================================
 # 3. HELPER & PREDICTION FUNCTIONS
 # ============================================================
+
+#CACHED LOADER: Loads and converts 29 images into memory once
+@st.cache_resource
+def load_cached_avatars():
+    loaded_images = []
+    for agent in AGENTS:
+        path = f"assets/agents/{agent.capitalize()}_icon.webp"
+        try:
+            img = Image.open(path)
+            if img.mode == 'RGBA':
+                background = Image.new('RGB', img.size, (25, 27, 34))
+                background.paste(img, mask=img.split()[3])
+                loaded_images.append(background)
+            else:
+                loaded_images.append(img.convert('RGB'))
+        except Exception:
+            loaded_images.append(Image.new('RGB', (100, 100), color='gray'))
+    return loaded_images
+
 def get_team_meta_score(map_name: str, team_agents: list) -> float:
     """Calculates team meta pick rate with safe fallback."""
     if agents_stats_df is None:
@@ -164,41 +184,27 @@ def predict_all_models(models_dict: dict, input_df: pd.DataFrame) -> list:
     return results
 
 @st.dialog("Select Agent")
-def agent_picker_modal(team, slot_index):
+@st.dialog("Select Agent")
+def agent_picker_modal(team_label, team_key, slot_index):
     agent_captions = [agent.title() for agent in AGENTS]
-    
-    # Safely load local images into memory and handle transparency
-    loaded_images = []
-    for agent in AGENTS:
-        path = f"assets/agents/{agent.capitalize()}_icon.webp"
-        try:
-            img = Image.open(path)
-            # If the image has transparency (RGBA), paste it onto a dark gray background
-            if img.mode == 'RGBA':
-                background = Image.new('RGB', img.size, (25, 27, 34)) # Valorant-style dark UI color
-                background.paste(img, mask=img.split()[3]) # Use alpha channel as mask
-                loaded_images.append(background)
-            else:
-                loaded_images.append(img.convert('RGB'))
-        except Exception:
-            # Fallback gray square if an image is missing
-            loaded_images.append(Image.new('RGB', (100, 100), color='gray'))
+    loaded_images = load_cached_avatars()
 
-    # Render the interactive image grid
+    current_agent = st.session_state[f"{team_key}_slot_{slot_index}"]
+    default_idx = AGENTS.index(current_agent) if current_agent in AGENTS else 0
+
     selected_index = image_select(
-        label=f"Choose an operative for {team} Slot {slot_index + 1}",
+        label=f"Choose an operative for {team_label} Slot {slot_index + 1}",
         images=loaded_images,
         captions=agent_captions,
+        index=default_idx,
         use_container_width=True,
-        return_value="index" # <--- Returns the integer index (0-28) instead of the image object
+        return_value="index"
     )
     
-    # Save selection and close modal
     if st.button("Confirm Selection", type="primary"):
         if selected_index is not None:
-            # Look up the agent name using the returned index
-            agent_name = AGENTS[selected_index]
-            st.session_state[f"{team}_slot_{slot_index}"] = agent_name
+            # Updates 'a_slot_X' or 'b_slot_X' directly
+            st.session_state[f"{team_key}_slot_{slot_index}"] = AGENTS[selected_index]
             st.rerun()
 
 # Helper to render the slot button and preview image
@@ -208,15 +214,15 @@ def render_slot_trigger(team_label, team_key, slot_index):
     col_img, col_btn = st.columns([1, 3])
     with col_img:
         try:
-            # Update: Add .capitalize() and _icon.webp
             st.image(f"assets/agents/{current_agent.capitalize()}_icon.webp", width=55)
         except Exception:
             st.markdown("👤") 
             
     with col_btn:
         st.markdown(f"**{current_agent.title()}**")
-        if st.button(f"Change Agent", key=f"btn_{team_key}_{slot_index}"):
-            agent_picker_modal(team_label, slot_index)
+        if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}"):
+            # Passes team_label, team_key, and slot_index
+            agent_picker_modal(team_label, team_key, slot_index)
     return current_agent
 
 # ============================================================
