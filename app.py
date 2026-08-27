@@ -274,6 +274,11 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
 
 def evaluate_draft_synergy(team_agents):
     """Analyzes a team composition and returns strategic feedback including pro meta synergies."""
+    
+    # --- NEW: Check for incomplete drafts first ---
+    if 'empty' in team_agents:
+        return [("⏳", "Incomplete composition, waiting for input...")]
+        
     roles_present = [AGENT_ROLES.get(agent.lower(), 'Unknown') for agent in team_agents]
     role_counts = {role: roles_present.count(role) for role in ['Controller', 'Sentinel', 'Initiator', 'Duelist']}
     
