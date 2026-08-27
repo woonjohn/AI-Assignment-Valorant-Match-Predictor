@@ -99,27 +99,28 @@ def load_cached_avatars():
         role_path = f"assets/roles/{role_name}.png" 
         
         try:
-            # 1. Open original crisp webp
+            # Open original high-res webp
             img = Image.open(agent_path).convert("RGBA")
             
-            # 2. Stamp role icon
+            # Stamp role icon
             if os.path.exists(role_path):
                 role_img = Image.open(role_path).convert("RGBA")
                 icon_size = int(img.width * 0.28)
                 role_img = role_img.resize((icon_size, icon_size), Image.Resampling.LANCZOS)
                 img.paste(role_img, (4, img.height - icon_size - 4), mask=role_img)
                 
-            # 3. Export uncompressed PNG bytes directly for UI
-            buf = io.BytesIO()
-            img.save(buf, format="PNG", optimize=False)
-            ui_images.append(buf.getvalue())
-            
-            # 4. Flattened RGB version strictly for the modal
+            # FLATTENED RGB FOR MODAL (Full Size)
             modal_bg = Image.new('RGBA', img.size, (25, 27, 34, 255))
             modal_bg.paste(img, (0, 0), mask=img)
             modal_images.append(modal_bg.convert('RGB'))
             
+            # CRISP RESIZING FOR MAIN UI (110x110 for Retina display at 55px width)
+            ui_img_resized = img.resize((110, 110), Image.Resampling.LANCZOS)
+            ui_images.append(ui_img_resized)
+            
         except Exception as e:
+            # Added error printing to the console so it doesn't fail silently!
+            print(f"Error loading {agent}: {e}")
             fallback = Image.new('RGB', (100, 100), color='gray')
             ui_images.append(fallback)
             modal_images.append(fallback)
@@ -242,12 +243,13 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
     
     _, ui_images = load_cached_avatars()
     agent_idx = AGENTS.index(current_agent) if current_agent in AGENTS else 0
-    stamped_bytes = ui_images[agent_idx]
+    stamped_img = ui_images[agent_idx]
     
     if not is_team_b:
         col_img, col_gap, col_btn = st.columns([0.8, 0.2, 3.0])
         with col_img:
-            st.image(stamped_bytes, width=55)
+            # Force lossless PNG rendering to prevent JPEG artifacting
+            st.image(stamped_img, width=55, output_format="PNG")
         with col_btn:
             st.markdown(f"<p style='text-align: left; margin-bottom: 0.3rem;'><b>{current_agent.title()}</b><br><span style='font-size: 0.75em; color: #9ca3af;'>{role.upper()}</span></p>", unsafe_allow_html=True)
             if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
@@ -259,7 +261,8 @@ def render_slot_trigger(team_label, team_key, slot_index, is_team_b=False):
             if st.button("Change Agent", key=f"btn_{team_key}_{slot_index}", use_container_width=True):
                 agent_picker_modal(team_label, team_key, slot_index)
         with col_img:
-            st.image(stamped_bytes, width=55)
+            # Force lossless PNG rendering to prevent JPEG artifacting
+            st.image(stamped_img, width=55, output_format="PNG")
                 
     return current_agent
 
