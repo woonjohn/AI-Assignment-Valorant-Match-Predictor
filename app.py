@@ -381,10 +381,26 @@ with col_left:
     st.subheader("Team A Draft")
     team_a = [render_slot_trigger("Team A", "a", i, is_team_b=False) for i in range(5)]
 
+    # --- Auto-Suggest UI for Team A ---
+    if team_a.count('empty') == 1 and active_model is not None:
+        if st.button("✨ Auto-Suggest 5th Pick", key="suggest_a", use_container_width=True):
+            top_3 = recommend_optimal_agent('a', team_a, team_b, selected_map, active_model, EXPECTED_FEATURES)
+            st.success("Top Recommendations:")
+            for rank, (agent, win_prob) in enumerate(top_3):
+                st.markdown(f"**{rank+1}. {agent.title()}** (+{win_prob*100:.1f}% Win Rate)")
+
 with col_right:
     # Right-align the Team B header to match the mirrored layout
     st.markdown("<div style='text-align: right'><h3>Team B Draft</h3></div>", unsafe_allow_html=True)
     team_b = [render_slot_trigger("Team B", "b", i, is_team_b=True) for i in range(5)]
+
+    # --- Auto-Suggest UI for Team B ---
+    if team_b.count('empty') == 1 and active_model is not None:
+        if st.button("✨ Auto-Suggest 5th Pick", key="suggest_b", use_container_width=True):
+            top_3 = recommend_optimal_agent('b', team_b, team_a, selected_map, active_model, EXPECTED_FEATURES)
+            st.info("Top Recommendations:")
+            for rank, (agent, win_prob) in enumerate(top_3):
+                st.markdown(f"**{rank+1}. {agent.title()}** (+{win_prob*100:.1f}% Win Rate)")
 
 with col_mid:
     st.subheader("Match Setup")
