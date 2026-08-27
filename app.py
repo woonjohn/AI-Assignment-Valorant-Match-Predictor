@@ -180,27 +180,28 @@ def predict_all_models(models_dict: dict, input_df: pd.DataFrame) -> list:
             })
     return results
 
-@st.dialog("Select Agent")
+@st.dialog("Select Agent", width="large")
 def agent_picker_modal(team_label, team_key, slot_index):
+    agent_images = [f"assets/agents/{agent.capitalize()}_icon.webp" for agent in AGENTS]
     agent_captions = [agent.title() for agent in AGENTS]
-    
-    # Load from RAM (Instant)
-    loaded_images = load_cached_avatars()
 
-    # Removed the unsupported kwargs (return_value and use_container_width)
-    selected_img = image_select(
+    # image_select returns the selected path string or index directly
+    selected = image_select(
         label=f"Choose an operative for {team_label} Slot {slot_index + 1}",
-        images=loaded_images,
+        images=agent_images,
         captions=agent_captions
     )
-    
+
     if st.button("Confirm Selection", type="primary"):
-        # Look up the selected image in our list to find its matching agent index
-        if selected_img in loaded_images:
-            selected_index = loaded_images.index(selected_img)
-            agent_name = AGENTS[selected_index]
-            
-            # Save and update UI
+        if selected:
+            # If a path string is returned, extract the agent name; if index, map via AGENTS
+            if isinstance(selected, str):
+                agent_name = selected.split('/')[-1].replace('_icon.webp', '').lower()
+            elif isinstance(selected, int):
+                agent_name = AGENTS[selected]
+            else:
+                agent_name = str(selected).lower()
+
             st.session_state[f"{team_key}_slot_{slot_index}"] = agent_name
             st.rerun()
 
