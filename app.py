@@ -907,51 +907,51 @@ with radar_tab:
             )
             st.plotly_chart(fig_b, use_container_width=True)
                     
-                # ---------------------------------------------------------
-                # 5. MAP-SPECIFIC TIER LIST
-                # ---------------------------------------------------------
-                st.divider()
-                st.markdown("### 🏆 Map-Specific Draft Tier List")
-                st.caption(f"Evaluated against professional pick-rate distributions for **{res['map']}**.")
-    
-                # Pre-calculate dynamic percentiles for the specific map
-                if agents_stats_df is not None:
-                    map_stats = agents_stats_df[agents_stats_df['Map'] == res['map']]
-                    if map_stats.empty: 
-                        map_stats = agents_stats_df
-                    
-                    rates = map_stats['Pick_Rate_Num']
-                    s_thresh = rates.quantile(0.90) # Top 10% of agents
-                    a_thresh = rates.quantile(0.70) # Top 30% of agents
-                    b_thresh = rates.quantile(0.40) # Top 60% of agents
-                    c_thresh = rates.quantile(0.20) # Top 80% of agents
-    
-                def get_agent_tier(agent):
-                    if agent == 'empty': return None
-                    if agents_stats_df is None: return "C-Tier ⚠️"
-                    
-                    rate_series = map_stats[map_stats['Agent'] == agent]['Pick_Rate_Num']
-                    if rate_series.empty or float(rate_series.iloc[0]) == 0.0: 
-                        return "D-Tier ❌"
-                    
-                    rate = float(rate_series.iloc[0])
-                    
-                    if rate >= s_thresh: return "S-Tier 👑"
-                    elif rate >= a_thresh: return "A-Tier ⭐"
-                    elif rate >= b_thresh: return "B-Tier ✓"
-                    elif rate >= c_thresh: return "C-Tier ⚠️"
-                    else: return "D-Tier ❌"
-    
-                t_col1, t_col2 = st.columns(2)
+            # ---------------------------------------------------------
+            # 5. MAP-SPECIFIC TIER LIST
+            # ---------------------------------------------------------
+            st.divider()
+            st.markdown("### 🏆 Map-Specific Draft Tier List")
+            st.caption(f"Evaluated against professional pick-rate distributions for **{res['map']}**.")
+
+            # Pre-calculate dynamic percentiles for the specific map
+            if agents_stats_df is not None:
+                map_stats = agents_stats_df[agents_stats_df['Map'] == res['map']]
+                if map_stats.empty: 
+                    map_stats = agents_stats_df
                 
-                with t_col1:
-                    st.markdown("**Team A Classifications**")
-                    for a in res['team_a']:
-                        if a != 'empty':
-                            st.markdown(f"- **{a.title()}**: {get_agent_tier(a)}")
-                            
-                with t_col2:
-                    st.markdown("**Team B Classifications**")
-                    for b in res['team_b']:
-                        if b != 'empty':
-                            st.markdown(f"- **{b.title()}**: {get_agent_tier(b)}")
+                rates = map_stats['Pick_Rate_Num']
+                s_thresh = rates.quantile(0.90) # Top 10% of agents
+                a_thresh = rates.quantile(0.70) # Top 30% of agents
+                b_thresh = rates.quantile(0.40) # Top 60% of agents
+                c_thresh = rates.quantile(0.20) # Top 80% of agents
+
+            def get_agent_tier(agent):
+                if agent == 'empty': return None
+                if agents_stats_df is None: return "C-Tier ⚠️"
+                
+                rate_series = map_stats[map_stats['Agent'] == agent]['Pick_Rate_Num']
+                if rate_series.empty or float(rate_series.iloc[0]) == 0.0: 
+                    return "D-Tier ❌"
+                
+                rate = float(rate_series.iloc[0])
+                
+                if rate >= s_thresh: return "S-Tier 👑"
+                elif rate >= a_thresh: return "A-Tier ⭐"
+                elif rate >= b_thresh: return "B-Tier ✓"
+                elif rate >= c_thresh: return "C-Tier ⚠️"
+                else: return "D-Tier ❌"
+
+            t_col1, t_col2 = st.columns(2)
+            
+            with t_col1:
+                st.markdown("**Team A Classifications**")
+                for a in res['team_a']:
+                    if a != 'empty':
+                        st.markdown(f"- **{a.title()}**: {get_agent_tier(a)}")
+                        
+            with t_col2:
+                st.markdown("**Team B Classifications**")
+                for b in res['team_b']:
+                    if b != 'empty':
+                        st.markdown(f"- **{b.title()}**: {get_agent_tier(b)}")
