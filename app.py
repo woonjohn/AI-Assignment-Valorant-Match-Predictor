@@ -811,76 +811,89 @@ with what_if_tab:
         st.divider()
 
         # --- COMPOSITION RADAR TAB ---
-with radar_tab:
-    if res is None or is_outdated:
-        st.caption("Generate an active prediction to view the composition radar.")
-    else:
-        st.markdown("### 🎯 Team Composition & Meta Radar")
-        st.caption("A side-by-side comparison of role distribution and historical meta familiarity.")
-        
-        # 1. Calculate Role Counts
-        def get_role_counts(team_agents):
-            roles = [AGENT_ROLES.get(a.lower(), 'Unknown') for a in team_agents if a != 'empty']
-            return {
-                'Duelist': roles.count('Duelist'),
-                'Initiator': roles.count('Initiator'),
-                'Controller': roles.count('Controller'),
-                'Sentinel': roles.count('Sentinel')
-            }
-            
-        roles_a = get_role_counts(res['team_a'])
-        roles_b = get_role_counts(res['team_b'])
-        
-        # 2. Get Meta Scores (Scaled 0-5 to match the agent count scale for the radar chart)
-        meta_a = get_team_meta_score(res['map'], res['team_a']) * 5 
-        meta_b = get_team_meta_score(res['map'], res['team_b']) * 5
-        
-        # 3. Define Radar Categories and Values
-        categories = ['Duelist', 'Initiator', 'Controller', 'Sentinel', 'Meta Familiarity']
-        
-        values_a = [roles_a['Duelist'], roles_a['Initiator'], roles_a['Controller'], roles_a['Sentinel'], meta_a]
-        values_b = [roles_b['Duelist'], roles_b['Initiator'], roles_b['Controller'], roles_b['Sentinel'], meta_b]
-        
-        # Close the radar loop by appending the first value to the end
-        values_a.append(values_a[0])
-        values_b.append(values_b[0])
-        categories_loop = categories + [categories[0]]
-        
-        # 4. Build Plotly Chart
-        fig = go.Figure()
-        
-        fig.add_trace(go.Scatterpolar(
-            r=values_a,
-            theta=categories_loop,
-            fill='toself',
-            name='Team A',
-            line_color='#00ffcc' # Valorant Cyan
-        ))
-        
-        fig.add_trace(go.Scatterpolar(
-            r=values_b,
-            theta=categories_loop,
-            fill='toself',
-            name='Team B',
-            line_color='#ff4655' # Valorant Red
-        ))
-        
-        fig.update_layout(
-            polar=dict(
-                radialaxis=dict(
-                    visible=True,
-                    range=[0, 5],
-                    tickfont=dict(color="gray")
-                )),
-            showlegend=True,
-            paper_bgcolor='rgba(0,0,0,0)',
-            plot_bgcolor='rgba(0,0,0,0)',
-            font=dict(color='white')
-        )
-        
-        st.plotly_chart(fig, use_container_width=True)
+        with radar_tab:
+            if res is None or is_outdated:
+                st.caption("Generate an active prediction to view the composition radar.")
+            else:
+                st.markdown("### 🎯 Team Composition Radar")
+                st.caption("A side-by-side comparison of role distribution for both drafts.")
+                
+                # 1. Calculate Role Counts
+                def get_role_counts(team_agents):
+                    roles = [AGENT_ROLES.get(a.lower(), 'Unknown') for a in team_agents if a != 'empty']
+                    return {
+                        'Duelist': roles.count('Duelist'),
+                        'Initiator': roles.count('Initiator'),
+                        'Controller': roles.count('Controller'),
+                        'Sentinel': roles.count('Sentinel')
+                    }
+                    
+                roles_a = get_role_counts(res['team_a'])
+                roles_b = get_role_counts(res['team_b'])
+                
+                # 2. Define Radar Categories and Values (Removed Meta Score)
+                categories = ['Duelist', 'Initiator', 'Controller', 'Sentinel']
+                values_a = [roles_a['Duelist'], roles_a['Initiator'], roles_a['Controller'], roles_a['Sentinel']]
+                values_b = [roles_b['Duelist'], roles_b['Initiator'], roles_b['Controller'], roles_b['Sentinel']]
+                
+                # Close the radar loop
+                values_a.append(values_a[0])
+                values_b.append(values_b[0])
+                categories_loop = categories + [categories[0]]
+                
+                # 3. Build Side-by-Side Plotly Charts
+                r_col1, r_col2 = st.columns(2)
+                
+                with r_col1:
+                    fig_a = go.Figure()
+                    fig_a.add_trace(go.Scatterpolar(
+                        r=values_a,
+                        theta=categories_loop,
+                        fill='toself',
+                        name='Team A',
+                        line_color='#00ffcc', # Valorant Cyan
+                        fillcolor='rgba(0, 255, 204, 0.25)', # Reduced opacity
+                        line_width=2
+                    ))
+                    fig_a.update_layout(
+                        title=dict(text="Team A Role Balance", font=dict(color="white"), x=0.5),
+                        polar=dict(
+                            radialaxis=dict(visible=True, range=[0, 3], tickfont=dict(color="gray"))
+                        ),
+                        showlegend=False,
+                        paper_bgcolor='rgba(0,0,0,0)',
+                        plot_bgcolor='rgba(0,0,0,0)',
+                        font=dict(color='white', size=14),
+                        height=400 # Larger chart
+                    )
+                    st.plotly_chart(fig_a, use_container_width=True)
+                    
+                with r_col2:
+                    fig_b = go.Figure()
+                    fig_b.add_trace(go.Scatterpolar(
+                        r=values_b,
+                        theta=categories_loop,
+                        fill='toself',
+                        name='Team B',
+                        line_color='#ff4655', # Valorant Red
+                        fillcolor='rgba(255, 70, 85, 0.25)', # Reduced opacity
+                        line_width=2
+                    ))
+                    fig_b.update_layout(
+                        title=dict(text="Team B Role Balance", font=dict(color="white"), x=0.5),
+                        polar=dict(
+                            radialaxis=dict(visible=True, range=[0, 3], tickfont=dict(color="gray"))
+                        ),
+                        showlegend=False,
+                        paper_bgcolor='rgba(0,0,0,0)',
+                        plot_bgcolor='rgba(0,0,0,0)',
+                        font=dict(color='white', size=14),
+                        height=400 # Larger chart
+                    )
+                    st.plotly_chart(fig_b, use_container_width=True)
+                    
         # ---------------------------------------------------------
-        # 5. MAP-SPECIFIC TIER LIST
+        # 4. MAP-SPECIFIC TIER LIST
         # ---------------------------------------------------------
         st.divider()
         st.markdown("### 🏆 Map-Specific Draft Tier List")
