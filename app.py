@@ -609,8 +609,8 @@ if predict_clicked:
 # ============================================================
 st.divider()
 
-# Added the new XAI Tab here
-prediction_tab, comparison_tab, xai_tab = st.tabs(["Prediction Outcome", "Multi-Model Comparison", "🧠 Explainable AI"])
+# Add the new What-If Matrix Tab here
+prediction_tab, comparison_tab, xai_tab, what_if_tab = st.tabs(["Prediction Outcome", "Multi-Model Comparison", "🧠 Explainable AI", "🔄 What-If Matrix"])
 
 res = st.session_state.prediction_result
 
@@ -772,3 +772,82 @@ with xai_tab:
             )
         else:
             col_d3.metric(label=f"Balanced Opponent", value="Standard Draft", delta="0.0%", help="The opposing team drafted a well-rounded composition with no glaring tactical weaknesses.")
+
+# --- WHAT-IF SENSITIVITY MATRIX TAB ---
+with what_if_tab:
+    if res is None or is_outdated:
+        st.caption("Generate an active prediction to unlock the What-If Sandbox.")
+    else:
+        # ---------------------------------------------------------
+        # 1. MAP SENSITIVITY CHECK
+        # ---------------------------------------------------------
+        st.markdown("### 🗺️ Map Sensitivity Check")
+        st.caption("Simulates how this exact 5v5 draft would perform across all 10 maps.")
+        
+        map_results = []
+        for m in MAPS:
+            m_df = build_model_input(m, res['team_a'], res['team_b'], EXPECTED_FEATURES)
+            _, m_prob = predict_match_outcome(active_model, m_df)
+            
+            map_results.append({
+                "Map": m,
+                "Team A Win Prob (%)": m_prob * 100,
+                "Advantage": "Team A" if m_prob > 0.5 else "Team B",
+                "Status": "📍 Current Map" if m == res['map'] else ""
+            })
+            
+        map_df = pd.DataFrame(map_results)
+        st.dataframe(
+            map_df.style.format({"Team A Win Prob (%)": "{:.1f}%"}),
+            use_container_width=True,
+            hide_index=True
+        )
+
+        st.divider()
+
+        # ---------------------------------------------------------
+        # 2. AGENT SWAP SIMULATOR
+        # ---------------------------------------------------------
+        st.markdown("### 🔄 Agent Swap Simulator")
+        st.caption("Swap out a single agent to instantly calculate the Δ (Delta) in your team's win probability.")
+        
+        swap_col1, swap_col2, swap_col3 = st.columns(3)
+        
+        with swap_col1:
+            swap_team = st.radio("Select Team to Modify:", ["Team A", "Team B"], horizontal=True)
+            team_key = 'a' if swap_team == "Team A" else 'b'
+            current_team_draft = res['team_a'] if team_key == 'a' else res['team_b']
+            opposing_team_draft = res['team_b'] if team_key == 'a' else res['team_a']
+            
+        with swap_col2:
+            agent_to_remove = st.selectbox("Agent to Remove:", current_team_draft)
+            
+        with swap_col3:
+            valid_swaps = [a for a in AGENTS if a != 'empty' and a not in current_team_draft and a not in opposing_team_draft]
+            agent_to_add = st.selectbox("Replacement Agent:", valid_swaps)
+            
+        if agent_to_remove and agent_to_add:
+            test_draft = [agent_to_add if a == agent_to_remove else a for a in current_team_draft]
+            
+            if team_key == 'a':
+                swap_df = build_model_input(res['map'], test_draft, opposing_team_draft, EXPECTED_FEATURES)
+            else:
+                swap_df = build_model_input(res['map'], opposing_team_draft, test_draft, EXPECTED_FEATURES)
+                
+            _, swap_prob = predict_match_outcome(active_model, swap_df)
+            
+            original_prob = res['probability']
+            
+            # Calculate win chance for the specific team making the swap
+            if team_key == 'a':
+                display_prob = swap_prob * 100
+                delta = (swap_prob - original_prob) * 100
+            else:
+                display_prob = (1 - swap_prob) * 100
+                delta = (original_prob - swap_prob) * 100
+                
+            st.metric(
+                label=f"Simulated {swap_team} Win Probability",
+                value=f"{display_prob:.1f}%",
+                delta=f"{delta:+.1f}% vs Original Draft"
+            )
