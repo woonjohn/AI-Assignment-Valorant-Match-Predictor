@@ -1,5 +1,6 @@
 from PIL import Image
 from streamlit_image_select import image_select
+import plotly.graph_objects as go
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -609,8 +610,12 @@ if predict_clicked:
 # ============================================================
 st.divider()
 
-# Add the new What-If Matrix Tab here
-prediction_tab, comparison_tab, xai_tab, what_if_tab = st.tabs(["Prediction Outcome", "Multi-Model Comparison", "🧠 Explainable AI", "🔄 What-If Matrix"])
+# ============================================================
+# 7. RESULT DISPLAY TABS
+# ============================================================
+st.divider()
+
+prediction_tab, comparison_tab, xai_tab, what_if_tab, radar_tab = st.tabs(["Prediction Outcome", "Multi-Model Comparison", "🧠 Explainable AI", "🔄 What-If Matrix", "📊 Composition Radar"])
 
 res = st.session_state.prediction_result
 
@@ -805,49 +810,72 @@ with what_if_tab:
 
         st.divider()
 
-        # ---------------------------------------------------------
-        # 2. AGENT SWAP SIMULATOR
-        # ---------------------------------------------------------
-        st.markdown("### 🔄 Agent Swap Simulator")
-        st.caption("Swap out a single agent to instantly calculate the Δ (Delta) in your team's win probability.")
+        # --- COMPOSITION RADAR TAB ---
+with radar_tab:
+    if res is None or is_outdated:
+        st.caption("Generate an active prediction to view the composition radar.")
+    else:
+        st.markdown("### 🎯 Team Composition & Meta Radar")
+        st.caption("A side-by-side comparison of role distribution and historical meta familiarity.")
         
-        swap_col1, swap_col2, swap_col3 = st.columns(3)
+        # 1. Calculate Role Counts
+        def get_role_counts(team_agents):
+            roles = [AGENT_ROLES.get(a.lower(), 'Unknown') for a in team_agents if a != 'empty']
+            return {
+                'Duelist': roles.count('Duelist'),
+                'Initiator': roles.count('Initiator'),
+                'Controller': roles.count('Controller'),
+                'Sentinel': roles.count('Sentinel')
+            }
+            
+        roles_a = get_role_counts(res['team_a'])
+        roles_b = get_role_counts(res['team_b'])
         
-        with swap_col1:
-            swap_team = st.radio("Select Team to Modify:", ["Team A", "Team B"], horizontal=True)
-            team_key = 'a' if swap_team == "Team A" else 'b'
-            current_team_draft = res['team_a'] if team_key == 'a' else res['team_b']
-            opposing_team_draft = res['team_b'] if team_key == 'a' else res['team_a']
-            
-        with swap_col2:
-            agent_to_remove = st.selectbox("Agent to Remove:", current_team_draft)
-            
-        with swap_col3:
-            valid_swaps = [a for a in AGENTS if a != 'empty' and a not in current_team_draft and a not in opposing_team_draft]
-            agent_to_add = st.selectbox("Replacement Agent:", valid_swaps)
-            
-        if agent_to_remove and agent_to_add:
-            test_draft = [agent_to_add if a == agent_to_remove else a for a in current_team_draft]
-            
-            if team_key == 'a':
-                swap_df = build_model_input(res['map'], test_draft, opposing_team_draft, EXPECTED_FEATURES)
-            else:
-                swap_df = build_model_input(res['map'], opposing_team_draft, test_draft, EXPECTED_FEATURES)
-                
-            _, swap_prob = predict_match_outcome(active_model, swap_df)
-            
-            original_prob = res['probability']
-            
-            # Calculate win chance for the specific team making the swap
-            if team_key == 'a':
-                display_prob = swap_prob * 100
-                delta = (swap_prob - original_prob) * 100
-            else:
-                display_prob = (1 - swap_prob) * 100
-                delta = (original_prob - swap_prob) * 100
-                
-            st.metric(
-                label=f"Simulated {swap_team} Win Probability",
-                value=f"{display_prob:.1f}%",
-                delta=f"{delta:+.1f}% vs Original Draft"
-            )
+        # 2. Get Meta Scores (Scaled 0-5 to match the agent count scale for the radar chart)
+        meta_a = get_team_meta_score(res['map'], res['team_a']) * 5 
+        meta_b = get_team_meta_score(res['map'], res['team_b']) * 5
+        
+        # 3. Define Radar Categories and Values
+        categories = ['Duelist', 'Initiator', 'Controller', 'Sentinel', 'Meta Familiarity']
+        
+        values_a = [roles_a['Duelist'], roles_a['Initiator'], roles_a['Controller'], roles_a['Sentinel'], meta_a]
+        values_b = [roles_b['Duelist'], roles_b['Initiator'], roles_b['Controller'], roles_b['Sentinel'], meta_b]
+        
+        # Close the radar loop by appending the first value to the end
+        values_a.append(values_a[0])
+        values_b.append(values_b[0])
+        categories_loop = categories + [categories[0]]
+        
+        # 4. Build Plotly Chart
+        fig = go.Figure()
+        
+        fig.add_trace(go.Scatterpolar(
+            r=values_a,
+            theta=categories_loop,
+            fill='toself',
+            name='Team A',
+            line_color='#00ffcc' # Valorant Cyan
+        ))
+        
+        fig.add_trace(go.Scatterpolar(
+            r=values_b,
+            theta=categories_loop,
+            fill='toself',
+            name='Team B',
+            line_color='#ff4655' # Valorant Red
+        ))
+        
+        fig.update_layout(
+            polar=dict(
+                radialaxis=dict(
+                    visible=True,
+                    range=[0, 5],
+                    tickfont=dict(color="gray")
+                )),
+            showlegend=True,
+            paper_bgcolor='rgba(0,0,0,0)',
+            plot_bgcolor='rgba(0,0,0,0)',
+            font=dict(color='white')
+        )
+        
+        st.plotly_chart(fig, use_container_width=True)
