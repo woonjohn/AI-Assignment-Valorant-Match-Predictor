@@ -1,9 +1,9 @@
 from PIL import Image
 from streamlit_image_select import image_select
-import plotly.graph_objects as go
 import streamlit as st
 import pandas as pd
 import numpy as np
+import plotly.graph_objects as go
 import joblib
 import os
 import io
