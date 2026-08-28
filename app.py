@@ -879,3 +879,42 @@ with radar_tab:
         )
         
         st.plotly_chart(fig, use_container_width=True)
+        # ---------------------------------------------------------
+        # 5. MAP-SPECIFIC TIER LIST
+        # ---------------------------------------------------------
+        st.divider()
+        st.markdown("### 🏆 Map-Specific Draft Tier List")
+        st.caption(f"Evaluated against professional pick-rate distributions for **{res['map']}**.")
+
+        def get_agent_tier(agent, map_name):
+            if agent == 'empty': return None
+            if agents_stats_df is None: return "C-Tier ⚠️"
+            
+            sub_stats = agents_stats_df[agents_stats_df['Map'] == map_name]
+            if sub_stats.empty: sub_stats = agents_stats_df
+            
+            rate_series = sub_stats[sub_stats['Agent'] == agent]['Pick_Rate_Num']
+            if rate_series.empty: return "D-Tier ❌ (No Data)"
+            
+            rate = float(rate_series.iloc[0])
+            
+            # Adjusted for a 34.5% global mathematical average
+            if rate >= 0.60: return "S-Tier 👑"
+            elif rate >= 0.40: return "A-Tier ⭐"
+            elif rate >= 0.20: return "B-Tier ✓"
+            elif rate >= 0.10: return "C-Tier ⚠️"
+            else: return "D-Tier ❌"
+
+        t_col1, t_col2 = st.columns(2)
+        
+        with t_col1:
+            st.markdown("**Team A Classifications**")
+            for a in res['team_a']:
+                if a != 'empty':
+                    st.markdown(f"- **{a.title()}**: {get_agent_tier(a, res['map'])}")
+                    
+        with t_col2:
+            st.markdown("**Team B Classifications**")
+            for b in res['team_b']:
+                if b != 'empty':
+                    st.markdown(f"- **{b.title()}**: {get_agent_tier(b, res['map'])}")
