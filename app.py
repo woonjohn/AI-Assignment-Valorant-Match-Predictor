@@ -7,6 +7,7 @@ import plotly.graph_objects as go
 import joblib
 import os
 import io
+import random
 import warnings
 
 # Suppress sklearn version warnings
@@ -588,6 +589,16 @@ with col_mid:
             st.markdown(f"<span style='font-size:0.85em'>{icon} {msg}</span>", unsafe_allow_html=True)
             
     st.markdown("<br>", unsafe_allow_html=True)
+
+    import random # (You can also move this to the top of your file)
+    if st.button("🎲 Randomize Both Drafts", use_container_width=True):
+        valid_agents = [a for a in AGENTS if a != 'empty']
+        random_picks = random.sample(valid_agents, 10)
+        
+        for i in range(5):
+            st.session_state[f"a_slot_{i}"] = random_picks[i]
+            st.session_state[f"b_slot_{i}"] = random_picks[i+5]
+        st.rerun()
     
     predict_clicked = st.button("Generate Prediction", type="primary", use_container_width=True)
     
