@@ -511,6 +511,12 @@ st.markdown("""
     <div class="val-title-container">
         <div class="val-title">🎮 <span>Valorant</span> Tactical Predictor</div>
         <div class="val-subtitle">Select the map and drafted agents to forecast the win probability.</div>
+        
+        <!-- NEW: PRE-MATCH TACTICAL NOTE -->
+        <div style="background-color: rgba(255, 70, 85, 0.1); border-left: 4px solid #ff4655; padding: 12px 16px; margin-top: 15px; border-radius: 4px; font-size: 0.95rem; color: #e5e7eb;">
+            <strong>📝 Pre-Match Directive:</strong> This engine evaluates historical VCT composition mathematics. Always factor in your squad's mechanical comfort and prepared set-plays alongside the AI forecast.
+        </div>
+        
     </div>
 """, unsafe_allow_html=True)
 
