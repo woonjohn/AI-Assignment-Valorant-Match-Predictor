@@ -750,8 +750,7 @@ with prediction_tab:
                 st.caption(f"**Match Volatility:** {tier_label}")
                     
                 st.markdown("<br>", unsafe_allow_html=True)
-                st.caption("Team A Win Probability Gauge:")
-                # --- NEW: E-SPORTS TUG-OF-WAR BAR ---
+                # --- NEW: TUG-OF-WAR BAR ---
                 st.markdown("<br>", unsafe_allow_html=True)
                 st.caption("Win Probability Distribution:")
                 
