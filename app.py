@@ -745,7 +745,6 @@ with prediction_tab:
                     tier_label = "🔥 Strong Advantage"
                 else:
                     tier_label = "👑 Overwhelming Favorite"
-                    st.snow()
 
                 # --- SPACING & ALIGNMENT FIX ---
                 # We combine everything above the progress bar into one HTML block
