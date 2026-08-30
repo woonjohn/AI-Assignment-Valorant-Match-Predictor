@@ -178,18 +178,28 @@ def get_team_meta_score(map_name: str, team_agents: list) -> float:
     return float(pick_rates.mean()) if not pick_rates.empty else 0.50
 
 def build_model_input(selected_map: str, team_a_agents: list, team_b_agents: list, expected_features: list) -> pd.DataFrame:
-    """Transforms inputs into the 30-feature vector with scaling."""
+    """Transforms inputs into the 73-feature vector with scaling."""
     input_dict = {feature: 0.0 for feature in expected_features}
 
-    if f"Map_{selected_map}" in input_dict:
-        input_dict[f"Map_{selected_map}"] = 1.0
+    # 1. Map Encoding (Case-safe)
+    map_feature = f"Map_{selected_map.capitalize()}"
+    if map_feature in input_dict:
+        input_dict[map_feature] = 1.0
+        
+    # 2. Agent Encoding (Case-safe)
     for agent in team_a_agents:
-        if f"Team_A_has_{agent}" in input_dict:
-            input_dict[f"Team_A_has_{agent}"] = 1.0
+        if agent and agent != 'empty':
+            agent_col = f"Team_A_has_{agent.lower()}"
+            if agent_col in input_dict:
+                input_dict[agent_col] = 1.0
+                
     for agent in team_b_agents:
-        if f"Team_B_has_{agent}" in input_dict:
-            input_dict[f"Team_B_has_{agent}"] = 1.0
+        if agent and agent != 'empty':
+            agent_col = f"Team_B_has_{agent.lower()}"
+            if agent_col in input_dict:
+                input_dict[agent_col] = 1.0
 
+    # 3. Numerical Feature Scaling
     team_a_meta = get_team_meta_score(selected_map, team_a_agents)
     team_b_meta = get_team_meta_score(selected_map, team_b_agents)
     meta_diff = team_a_meta - team_b_meta
@@ -198,17 +208,24 @@ def build_model_input(selected_map: str, team_a_agents: list, team_b_agents: lis
         try:
             raw_numeric = np.array([[0.5, 0.5, team_a_meta, team_b_meta, meta_diff]])
             scaled_numeric = scaler.transform(raw_numeric)[0]
-            team_a_meta_scaled = scaled_numeric[2]
-            team_b_meta_scaled = scaled_numeric[3]
-            meta_diff_scaled = scaled_numeric[4]
+            
+            input_dict['Attacker_Win_Pct'] = scaled_numeric[0]
+            input_dict['Defender_Win_Pct'] = scaled_numeric[1]
+            input_dict['Team_A_Meta_Score'] = scaled_numeric[2]
+            input_dict['Team_B_Meta_Score'] = scaled_numeric[3]
+            input_dict['Meta_Score_Diff'] = scaled_numeric[4]
         except Exception:
-            team_a_meta_scaled, team_b_meta_scaled, meta_diff_scaled = team_a_meta, team_b_meta, meta_diff
+            input_dict['Attacker_Win_Pct'] = 0.5
+            input_dict['Defender_Win_Pct'] = 0.5
+            input_dict['Team_A_Meta_Score'] = team_a_meta
+            input_dict['Team_B_Meta_Score'] = team_b_meta
+            input_dict['Meta_Score_Diff'] = meta_diff
     else:
-        team_a_meta_scaled, team_b_meta_scaled, meta_diff_scaled = team_a_meta, team_b_meta, meta_diff
-
-    if 'Team_A_Meta_Score' in input_dict: input_dict['Team_A_Meta_Score'] = team_a_meta_scaled
-    if 'Team_B_Meta_Score' in input_dict: input_dict['Team_B_Meta_Score'] = team_b_meta_scaled
-    if 'Meta_Score_Diff' in input_dict: input_dict['Meta_Score_Diff'] = meta_diff_scaled
+        input_dict['Attacker_Win_Pct'] = 0.5
+        input_dict['Defender_Win_Pct'] = 0.5
+        input_dict['Team_A_Meta_Score'] = team_a_meta
+        input_dict['Team_B_Meta_Score'] = team_b_meta
+        input_dict['Meta_Score_Diff'] = meta_diff
 
     return pd.DataFrame([input_dict], columns=expected_features)
 
