@@ -240,7 +240,8 @@ def predict_match_outcome(model, input_df: pd.DataFrame) -> tuple:
         else:
             probability = float(prediction)
         return prediction, probability
-    except Exception:
+    except Exception as e:
+        st.error(f"⚠️ Model Execution Error: {e}")
         return 0, 0.50
 
 def calculate_agent_impact(model, selected_map, predicted_class, team_a_agents, team_b_agents, expected_features):
