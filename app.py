@@ -720,16 +720,15 @@ with prediction_tab:
                 st.caption("Map banner not available.")
                 
         with res_col_metrics:
-            st.markdown("### Match Forecast")
-            
             if is_outdated:
                 st.info("🔄 **Pending Prediction** \n\nDraft or map selections have changed. Click 'Generate Prediction' to lock in the new parameters.")
                 st.markdown("<br>", unsafe_allow_html=True)
-                st.caption("Win Probability Distribution:")
+                st.caption("Team A Win Probability Gauge:")
                 st.progress(0.0) 
             else:
                 prob_pct = res['probability'] * 100
                 winner_prob = prob_pct if res['class'] == 1 else (100 - prob_pct)
+                winning_team = "Team A" if res['class'] == 1 else "Team B"
                 
                 # --- FEATURE 2: CONFIDENCE TIERS ---
                 if winner_prob < 52.1:
@@ -740,22 +739,21 @@ with prediction_tab:
                     tier_label = "🔥 Strong Advantage"
                 else:
                     tier_label = "👑 Overwhelming Favorite"
+                    st.snow()
 
-                # --- CLEAN TEXT HEADERS  ---
-                winning_team = "Team A" if res['class'] == 1 else "Team B"
-                st.markdown(f"**Predicted Winner:** {winning_team}")
-                
-                # --- UPDATED VOLATILITY DISPLAY ---
-                volatility_html = f"""
-                <p style='color: #9ca3af; font-size: 0.85em; margin-bottom: 0px;'>Match Volatility:</p>
-                <h4 style='margin-top: 0px; margin-bottom: 15px;'>{tier_label}</h4>
+                # --- SPACING & ALIGNMENT FIX ---
+                # We combine everything above the progress bar into one HTML block
+                # margin-top: 0px on the h3 pulls it perfectly in line with the map image
+                metrics_html = f"""
+                <h3 style='margin-top: 0px; padding-top: 0px; margin-bottom: 20px;'>Match Forecast</h3>
+                <p style='margin-bottom: 15px; font-size: 1.05em;'><strong>Predicted Winner:</strong> {winning_team}</p>
+                <p style='color: #9ca3af; font-size: 0.85em; margin-bottom: 2px;'>Match Volatility:</p>
+                <h4 style='margin-top: 0px; margin-bottom: 25px;'>{tier_label}</h4>
+                <p style='color: #9ca3af; font-size: 0.85em; margin-bottom: 8px;'>Win Probability Distribution:</p>
                 """
-                st.markdown(volatility_html, unsafe_allow_html=True)
-                
-                st.markdown("<br>", unsafe_allow_html=True)
-                
+                st.markdown(metrics_html, unsafe_allow_html=True)
+
                 # --- TUG-OF-WAR BAR ---
-                st.caption("Win Probability Distribution:")
                 team_a_color = "#00ffcc" # Valorant Cyan
                 team_b_color = "#ff4655" # Valorant Red
                 
@@ -768,19 +766,18 @@ with prediction_tab:
                         {100 - prob_pct:.1f}%
                     </div>
                 </div>
-                <div style="display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.85em; color: #9ca3af; margin-bottom: 25px;">
+                <div style="display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.85em; color: #9ca3af; margin-bottom: 20px;">
                     <span>Team A</span>
                     <span>Team B</span>
                 </div>
                 """
                 st.markdown(tug_of_war_html, unsafe_allow_html=True)
 
-                # --- FEATURE 4: EXPORT FOR DISCORD (Fixed Formatting) ---
-                st.markdown("📤 Summary Text Export")
-                winner_str = 'Team A' if res['class'] == 1 else 'Team B'
-                summary_text = f"🤖 **AI Valorant Predictor**\n🗺️ Map: {current_map}\n🟦 Team A: {', '.join(team_a).title()}\n🟥 Team B: {', '.join(team_b).title()}\n\n🏆 Predicted Winner: **{winner_str}** ({winner_prob:.1f}%)\n📊 Confidence: {tier_label}"
-                
-                st.code(summary_text, language="markdown")
+                # --- FEATURE 4: EXPORT FOR DISCORD ---
+                with st.expander("📋 Summary Text Export"):
+                    winner_str = 'Team A' if res['class'] == 1 else 'Team B'
+                    summary_text = f"🤖 **AI Valorant Predictor**\n🗺️ Map: {current_map}\n🟦 Team A: {', '.join(team_a).title()}\n🟥 Team B: {', '.join(team_b).title()}\n\n🏆 Predicted Winner: **{winner_str}** ({winner_prob:.1f}%)\n📊 Confidence: {tier_label}"
+                    st.code(summary_text, language="markdown")
 
 with comparison_tab:
     if res is None:
