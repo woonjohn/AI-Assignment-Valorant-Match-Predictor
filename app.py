@@ -525,567 +525,531 @@ else:
 st.divider()
 
 # ============================================================
-# 6. DRAFT INPUT & BUSINESS VALIDATIONS
+# 6. MASTER DASHBOARD LAYOUT (60/40 SPLIT)
 # ============================================================
+# Create the 60% Left Panel and 40% Right Panel
+main_left, main_right = st.columns([1.5, 1.0], gap="large")
 
-current_map = st.session_state.get("map_choice", MAPS[0])
-
-col_left, col_mid, col_right = st.columns([1, 1.3, 1])
-
-with col_left:
-    # Header Control Panel (Ratios perfectly match the 4.1 total width of the rows below)
-    head_a, col_undo_a, col_clear_a = st.columns([2.9, 0.6, 0.6])
-    
-    with head_a:
-        st.subheader("Team A Draft")
-    with col_undo_a:
-        st.markdown("<div style='margin-top: 5px;'></div>", unsafe_allow_html=True)
-        if st.button("↩️", key="undo_a", help="Undo Clear", disabled="backup_a" not in st.session_state):
-            for i in range(5): st.session_state[f"a_slot_{i}"] = st.session_state.backup_a[i]
-            st.rerun()
-    with col_clear_a:
-        st.markdown("<div style='margin-top: 5px;'></div>", unsafe_allow_html=True)
-        if st.button("🧹", key="clear_a", help="Clear Team A"):
-            st.session_state.backup_a = [st.session_state[f"a_slot_{i}"] for i in range(5)]
-            for i in range(5): st.session_state[f"a_slot_{i}"] = 'empty'
-            st.rerun()
-
-    # 1. Define the draft array FIRST
-    team_a = [render_slot_trigger("Team A", "a", i, is_team_b=False) for i in range(5)]
-
-    # 2. THEN run the Auto-Suggest check
-    if team_a.count('empty') == 1 and active_model is not None:
-        if st.button("✨ Auto-Suggest 5th Pick", key="suggest_a", use_container_width=True):
-            current_team_b = [st.session_state[f"b_slot_{i}"] for i in range(5)]
-            st.session_state.team_a_suggestions = recommend_optimal_agent('a', team_a, current_team_b, current_map, active_model, EXPECTED_FEATURES)
-        
-        if getattr(st.session_state, 'team_a_suggestions', None):
-            st.success("Top Recommendations:")
-            for rank, (agent, win_prob) in enumerate(st.session_state.team_a_suggestions):
-                st.markdown(f"**{rank+1}. {agent.title()}** (➡️ {win_prob*100:.1f}% Win Chance)")
-    else:
-        st.session_state.team_a_suggestions = None
-
-with col_right:
-    # Header Control Panel (Mirrored for Team B)
-    col_undo_b, col_clear_b, head_b = st.columns([0.6, 0.6, 2.9])
-    
-    with col_undo_b:
-        st.markdown("<div style='margin-top: 5px;'></div>", unsafe_allow_html=True)
-        if st.button("↩️", key="undo_b", help="Undo Clear", disabled="backup_b" not in st.session_state):
-            for i in range(5): st.session_state[f"b_slot_{i}"] = st.session_state.backup_b[i]
-            st.rerun()
-    with col_clear_b:
-        st.markdown("<div style='margin-top: 5px;'></div>", unsafe_allow_html=True)
-        if st.button("🧹", key="clear_b", help="Clear Team B"):
-            st.session_state.backup_b = [st.session_state[f"b_slot_{i}"] for i in range(5)]
-            for i in range(5): st.session_state[f"b_slot_{i}"] = 'empty'
-            st.rerun()
-    with head_b:
-        st.markdown("<div style='text-align: right'><h3>Team B Draft</h3></div>", unsafe_allow_html=True)
-
-    # 1. Define the draft array FIRST
-    team_b = [render_slot_trigger("Team B", "b", i, is_team_b=True) for i in range(5)]
-
-    # 2. THEN run the Auto-Suggest check
-    if team_b.count('empty') == 1 and active_model is not None:
-        if st.button("✨ Auto-Suggest 5th Pick", key="suggest_b", use_container_width=True):
-            current_team_a = [st.session_state[f"a_slot_{i}"] for i in range(5)]
-            st.session_state.team_b_suggestions = recommend_optimal_agent('b', team_b, current_team_a, current_map, active_model, EXPECTED_FEATURES)
-            
-        if getattr(st.session_state, 'team_b_suggestions', None):
-            st.info("Top Recommendations:")
-            for rank, (agent, win_prob) in enumerate(st.session_state.team_b_suggestions):
-                st.markdown(f"**{rank+1}. {agent.title()}** (➡️ {win_prob*100:.1f}% Win Chance)")
-    else:
-        st.session_state.team_b_suggestions = None
-
-with col_mid:
-    st.subheader("Match Setup")
-    # Added key="map_choice" so Streamlit automatically saves the selection to memory
-    selected_map = st.selectbox("Select Map", MAPS, index=MAPS.index(current_map), key="map_choice")
-    
-    minimap_path = f"assets/minimaps/{selected_map.lower()}_minimap.webp"
-    try:
-        st.image(minimap_path, caption=f"{selected_map} Tactical Layout", use_container_width=True)
-    except Exception:
-        st.caption(f"🗺️ {selected_map} layout image not found.")
-    
+with main_left:
+    # --- 6A: MATCH SETUP ---
+    st.subheader("🗺️ Match Setup")
+    current_map = st.session_state.get("map_choice", MAPS[0])
+    selected_map = st.selectbox("Select Map", MAPS, index=MAPS.index(current_map), key="map_choice", label_visibility="collapsed")
     st.markdown("<br>", unsafe_allow_html=True)
     
-    # --- AI DRAFT COACH UI ---
+    # --- 6B: TEAM DRAFTS (Side-by-Side in Left Panel) ---
+    draft_col_a, draft_col_b = st.columns(2)
+    
+    with draft_col_a:
+        head_a, col_undo_a, col_clear_a = st.columns([2.9, 0.6, 0.6])
+        with head_a: st.subheader("Team A Draft")
+        with col_undo_a:
+            if st.button("↩️", key="undo_a", disabled="backup_a" not in st.session_state):
+                for i in range(5): st.session_state[f"a_slot_{i}"] = st.session_state.backup_a[i]
+                st.rerun()
+        with col_clear_a:
+            if st.button("🧹", key="clear_a"):
+                st.session_state.backup_a = [st.session_state[f"a_slot_{i}"] for i in range(5)]
+                for i in range(5): st.session_state[f"a_slot_{i}"] = 'empty'
+                st.rerun()
+
+        team_a = [render_slot_trigger("Team A", "a", i, is_team_b=False) for i in range(5)]
+
+        if team_a.count('empty') == 1 and active_model is not None:
+            if st.button("✨ Auto-Suggest 5th Pick", key="suggest_a", use_container_width=True):
+                current_team_b = [st.session_state[f"b_slot_{i}"] for i in range(5)]
+                st.session_state.team_a_suggestions = recommend_optimal_agent('a', team_a, current_team_b, selected_map, active_model, EXPECTED_FEATURES)
+            if getattr(st.session_state, 'team_a_suggestions', None):
+                st.success("Top Recommendations:")
+                for rank, (agent, win_prob) in enumerate(st.session_state.team_a_suggestions):
+                    st.markdown(f"**{rank+1}. {agent.title()}** (➡️ {win_prob*100:.1f}%)")
+        else:
+            st.session_state.team_a_suggestions = None
+
+    with draft_col_b:
+        col_undo_b, col_clear_b, head_b = st.columns([0.6, 0.6, 2.9])
+        with col_undo_b:
+            if st.button("↩️", key="undo_b", disabled="backup_b" not in st.session_state):
+                for i in range(5): st.session_state[f"b_slot_{i}"] = st.session_state.backup_b[i]
+                st.rerun()
+        with col_clear_b:
+            if st.button("🧹", key="clear_b"):
+                st.session_state.backup_b = [st.session_state[f"b_slot_{i}"] for i in range(5)]
+                for i in range(5): st.session_state[f"b_slot_{i}"] = 'empty'
+                st.rerun()
+        with head_b:
+            st.markdown("<div style='text-align: right'><h3>Team B Draft</h3></div>", unsafe_allow_html=True)
+
+        team_b = [render_slot_trigger("Team B", "b", i, is_team_b=True) for i in range(5)]
+
+        if team_b.count('empty') == 1 and active_model is not None:
+            if st.button("✨ Auto-Suggest 5th Pick", key="suggest_b", use_container_width=True):
+                current_team_a = [st.session_state[f"a_slot_{i}"] for i in range(5)]
+                st.session_state.team_b_suggestions = recommend_optimal_agent('b', team_b, current_team_a, selected_map, active_model, EXPECTED_FEATURES)
+            if getattr(st.session_state, 'team_b_suggestions', None):
+                st.info("Top Recommendations:")
+                for rank, (agent, win_prob) in enumerate(st.session_state.team_b_suggestions):
+                    st.markdown(f"**{rank+1}. {agent.title()}** (➡️ {win_prob*100:.1f}%)")
+        else:
+            st.session_state.team_b_suggestions = None
+
+    st.divider()
+
+    # --- 6C: AI COACH & GENERATE CONTROLS ---
     st.markdown("##### 🧠 AI Draft Coach")
-    coach_col_a, coach_col_b = st.columns(2)
-    
-    with coach_col_a:
-        st.caption("**Team A Analysis**")
-        for icon, msg in evaluate_draft_synergy(team_a):
-            st.markdown(f"<span style='font-size:0.85em'>{icon} {msg}</span>", unsafe_allow_html=True)
-            
-    with coach_col_b:
-        st.caption("**Team B Analysis**")
-        for icon, msg in evaluate_draft_synergy(team_b):
-            st.markdown(f"<span style='font-size:0.85em'>{icon} {msg}</span>", unsafe_allow_html=True)
-            
+    coach_a, coach_b = st.columns(2)
+    with coach_a:
+        for icon, msg in evaluate_draft_synergy(team_a): st.markdown(f"<span style='font-size:0.85em'>{icon} {msg}</span>", unsafe_allow_html=True)
+    with coach_b:
+        for icon, msg in evaluate_draft_synergy(team_b): st.markdown(f"<span style='font-size:0.85em'>{icon} {msg}</span>", unsafe_allow_html=True)
+        
     st.markdown("<br>", unsafe_allow_html=True)
-
-    import random # (You can also move this to the top of your file)
-    if st.button("🎲 Randomize Both Drafts", use_container_width=True):
-        valid_agents = [a for a in AGENTS if a != 'empty']
-        random_picks = random.sample(valid_agents, 10)
-        
-        for i in range(5):
-            st.session_state[f"a_slot_{i}"] = random_picks[i]
-            st.session_state[f"b_slot_{i}"] = random_picks[i+5]
-        st.rerun()
     
-    predict_clicked = st.button("Generate Prediction", type="primary", use_container_width=True)
-    
-# Validation logic triggered on submit
-if predict_clicked:
-    has_error = False
+    action_col1, action_col2 = st.columns([1, 2])
+    with action_col1:
+        import random 
+        if st.button("🎲 Randomize", use_container_width=True):
+            valid_agents = [a for a in AGENTS if a != 'empty']
+            random_picks = random.sample(valid_agents, 10)
+            for i in range(5):
+                st.session_state[f"a_slot_{i}"] = random_picks[i]
+                st.session_state[f"b_slot_{i}"] = random_picks[i+5]
+            st.rerun()
+    with action_col2:
+        predict_clicked = st.button("Generate Prediction", type="primary", use_container_width=True)
 
-    # Validation 0: Check for empty slots
-    if 'empty' in team_a or 'empty' in team_b:
-        st.error("❌ **Incomplete Draft:** Please fill all 10 agent slots before generating a match prediction, or use the Auto-Suggest feature to find a 5th pick.")
-        has_error = True
-    
-    # Validation 1: Check for duplicate agents in Team A
-    if len(set(team_a)) < 5:
-        duplicates_a = [agent.title() for agent in team_a if team_a.count(agent) > 1]
-        st.error(f"❌ **Team A Draft Error:** Duplicate agents detected ({', '.join(set(duplicates_a))}). Each team must draft 5 unique agents.")
-        has_error = True
+    # --- 6D: PREDICTION LOGIC ---
+    if predict_clicked:
+        has_error = False
+        if 'empty' in team_a or 'empty' in team_b:
+            st.error("❌ **Incomplete Draft:** Please fill all 10 agent slots.")
+            has_error = True
+        if len(set(team_a)) < 5 or len(set(team_b)) < 5:
+            st.error("❌ **Draft Error:** Duplicate agents detected.")
+            has_error = True
+        if active_model is None:
+            st.error("❌ **Model Error:** Engine offline.")
+            has_error = True
 
-    # Validation 2: Check for duplicate agents in Team B
-    if len(set(team_b)) < 5:
-        duplicates_b = [agent.title() for agent in team_b if team_b.count(agent) > 1]
-        st.error(f"❌ **Team B Draft Error:** Duplicate agents detected ({', '.join(set(duplicates_b))}). Each team must draft 5 unique agents.")
-        has_error = True
-
-    # Validation 3: Check active model availability
-    if active_model is None:
-        st.error(f"❌ **Model Error:** The model '{selected_model_name}' could not be loaded. Please choose another model from the sidebar.")
-        has_error = True
-
-    # Execute prediction only if all business rules pass
-    if not has_error:
-        input_df = build_model_input(selected_map, team_a, team_b, EXPECTED_FEATURES)
-        pred_class, probability = predict_match_outcome(active_model, input_df)
-        all_comparison_results = predict_all_models(models_dict, input_df)
-
-        st.session_state.prediction_result = {
-            "class": pred_class,
-            "probability": probability,
-            "team_a": team_a,
-            "team_b": team_b,
-            "map": selected_map,
-            "all_results": all_comparison_results
-        }
-
-        # Calculate the winner's display probability
-        win_prob_val = (probability if pred_class == 1 else (1 - probability)) * 100
-        st.session_state.history.append({
-            "Map": selected_map,
-            "Predicted Winner": "Team A" if pred_class == 1 else "Team B",
-            "Win Probability": f"{win_prob_val:.1f}%",
-            "Team A Draft": ", ".join(team_a).title(),
-            "Team B Draft": ", ".join(team_b).title()
-        })
-
-# ============================================================
-# 7. RESULT DISPLAY TABS
-# ============================================================
-st.divider()
-
-prediction_tab, comparison_tab, xai_tab, what_if_tab, radar_tab = st.tabs(["Prediction Outcome", "Multi-Model Comparison", "🧠 Explainable AI", "🔄 What-If Matrix", "📊 Composition Radar"])
-
-res = st.session_state.prediction_result
-
-is_outdated = False
-if res is not None:
-    if res['team_a'] != team_a or res['team_b'] != team_b or res['map'] != current_map:
-        is_outdated = True
-
-with prediction_tab:
-    if res is None:
-        st.caption("Awaiting valid draft inputs. Configure your teams and click 'Generate Prediction' to view outcomes.")
-    else:
-        res_col_img, res_col_metrics = st.columns([1.5, 1])
-        
-        with res_col_img:
-            banner_path = f"assets/banners/Loading_Screen_{current_map.capitalize()}.webp"
-            try:
-                st.image(banner_path, use_container_width=True)
-            except Exception:
-                st.caption("Map banner not available.")
-                
-        with res_col_metrics:
-            st.markdown("### Match Forecast")
+        if not has_error:
+            input_df = build_model_input(selected_map, team_a, team_b, EXPECTED_FEATURES)
+            pred_class, probability = predict_match_outcome(active_model, input_df)
+            all_comparison_results = predict_all_models(models_dict, input_df)
             
-            if is_outdated:
-                st.info("🔄 **Pending Prediction** \n\nDraft or map selections have changed. Click 'Generate Prediction' to lock in the new parameters.")
-                st.markdown("<br>", unsafe_allow_html=True)
-                st.caption("Team A Win Probability Gauge:")
-                st.progress(0.0) 
-            else:
-                prob_pct = res['probability'] * 100
-                winner_prob = prob_pct if res['class'] == 1 else (100 - prob_pct)
-                
-                # --- FEATURE 2: CONFIDENCE TIERS ---
-                if winner_prob < 52.1:
-                    tier_label = "🪙 Absolute Coin Toss"
-                elif winner_prob <= 60.0:
-                    tier_label = "⚔️ Slight Tactical Edge"
-                elif winner_prob <= 70.0:
-                    tier_label = "🔥 Strong Advantage"
-                else:
-                    tier_label = "👑 Overwhelming Favorite"
-
-                # --- CLEAN TEXT HEADERS (Replaces bulky green/yellow boxes) ---
-                winning_team = "Team A" if res['class'] == 1 else "Team B"
-                st.markdown(f"**Predicted Winner:** {winning_team}")
-                st.caption(f"**Match Volatility:** {tier_label}")
-                
-                st.markdown("<br>", unsafe_allow_html=True)
-                
-                # --- TUG-OF-WAR BAR ---
-                st.caption("Win Probability Distribution:")
-                team_a_color = "#00ffcc" # Valorant Cyan
-                team_b_color = "#ff4655" # Valorant Red
-                
-                tug_of_war_html = f"""
-                <div style="width: 100%; height: 28px; background-color: {team_b_color}; border-radius: 6px; display: flex; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.3);">
-                    <div style="width: {prob_pct}%; height: 100%; background-color: {team_a_color}; display: flex; align-items: center; padding-left: 10px; font-weight: bold; color: #111;">
-                        {prob_pct:.1f}%
-                    </div>
-                    <div style="width: {100 - prob_pct}%; height: 100%; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; font-weight: bold; color: white;">
-                        {100 - prob_pct:.1f}%
-                    </div>
-                </div>
-                <div style="display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.85em; color: #9ca3af; margin-bottom: 25px;">
-                    <span>Team A</span>
-                    <span>Team B</span>
-                </div>
-                """
-                st.markdown(tug_of_war_html, unsafe_allow_html=True)
-
-                # --- FEATURE 4: EXPORT FOR DISCORD (Fixed Formatting) ---
-                st.markdown("📤 Summary Text Export")
-                winner_str = 'Team A' if res['class'] == 1 else 'Team B'
-                summary_text = f"🤖 **AI Valorant Predictor**\n🗺️ Map: {current_map}\n🟦 Team A: {', '.join(team_a).title()}\n🟥 Team B: {', '.join(team_b).title()}\n\n🏆 Predicted Winner: **{winner_str}** ({winner_prob:.1f}%)\n📊 Confidence: {tier_label}"
-                
-                st.code(summary_text, language="markdown")
-
-with comparison_tab:
-    if res is None:
-        st.caption("Generate a prediction to see how all models evaluate this draft.")
-    elif is_outdated:
-        st.info("🔄 Selections have changed. Click 'Generate Prediction' to update the cross-model comparison.")
-    else:
-        st.markdown("### Cross-Paradigm Model Comparison")
-        st.markdown("Below is the side-by-side output from all 4 trained algorithmic paradigms for the current draft:")
-        st.dataframe(pd.DataFrame(res['all_results']), use_container_width=True)
-
-# --- EXPLAINABLE AI TAB ---
-with xai_tab:
-    if res is None or is_outdated:
-        st.caption("Generate an active prediction to view the XAI decision breakdown.")
-    else:
-        # ---------------------------------------------------------
-        # 1. META SCORE DIFFERENTIAL GAUGE
-        # ---------------------------------------------------------
-        st.markdown("### 📊 Meta Score Differential")
-        st.caption("Calculates how mathematically 'standard' or established each draft is. Higher familiarity means the team is playing a historically proven composition on this map.")
-        
-        raw_a_meta = get_team_meta_score(res['map'], res['team_a'])
-        raw_b_meta = get_team_meta_score(res['map'], res['team_b'])
-        meta_diff = raw_a_meta - raw_b_meta
-        
-        col_m1, col_m2 = st.columns(2)
-        with col_m1:
-            st.metric(
-                label="Team A Meta Familiarity", 
-                value=f"{raw_a_meta*100:.1f}%", 
-                delta=f"{meta_diff*100:+.1f}% vs Team B",
-                help="The average pick-rate of Team A's agents on this map. A higher percentage means they are playing a very standard, comfortable meta."
-            )
-        with col_m2:
-            st.metric(
-                label="Team B Meta Familiarity", 
-                value=f"{raw_b_meta*100:.1f}%", 
-                delta=f"{-meta_diff*100:+.1f}% vs Team A",
-                help="The average pick-rate of Team B's agents on this map. A negative red arrow means their composition is more unconventional than Team A's."
-            )
-            
-        st.divider()
-        
-        # ---------------------------------------------------------
-        # 2. WHAT PUSHED THE NEEDLE? (DELTA WATERFALL)
-        # ---------------------------------------------------------
-        st.markdown("### 🎯 What Pushed the Needle?")
-        winning_team_str = 'A' if res['class'] == 1 else 'B'
-        st.caption(f"A breakdown of the specific factors that convinced the ML model to predict **Team {winning_team_str}** as the winner.")
-        
-        col_d1, col_d2, col_d3 = st.columns(3)
-        
-        # --- Metric 1: The Meta Score Impact ---
-        base_df = build_model_input(res['map'], res['team_a'], res['team_b'], EXPECTED_FEATURES)
-        test_df = base_df.copy()
-        
-        if scaler is not None:
-            try:
-                zero_scaled = scaler.transform(np.array([[0.5, 0.5, 0.5, 0.5, 0.0]]))[0]
-                test_df['Team_A_Meta_Score'], test_df['Team_B_Meta_Score'], test_df['Meta_Score_Diff'] = zero_scaled[2], zero_scaled[3], zero_scaled[4]
-            except: pass
-        else:
-            test_df['Team_A_Meta_Score'], test_df['Team_B_Meta_Score'], test_df['Meta_Score_Diff'] = 0.5, 0.5, 0.0
-            
-        _, prob_no_meta = predict_match_outcome(active_model, test_df)
-        meta_impact = (res['probability'] - prob_no_meta) if res['class'] == 1 else ((1 - res['probability']) - (1 - prob_no_meta))
-        meta_impact_pct = meta_impact * 100
-        
-        meta_label = f"Meta Score {'Advantage' if meta_impact_pct > 0 else 'Deficit'}"
-        col_d1.metric(
-            label=meta_label, 
-            value=f"{abs(meta_impact_pct):.1f}% Impact", 
-            delta=f"{meta_impact_pct:+.1f}%",
-            help="How much the 'Meta Familiarity' scores alone contributed to the final prediction. Green means drafting meta agents heavily boosted the win chance."
-        )
-
-        # --- Metric 2: Top Agent Synergy ---
-        impact_df, _ = calculate_agent_impact(active_model, res['map'], res['class'], res['team_a'], res['team_b'], EXPECTED_FEATURES)
-        
-        if not impact_df.empty:
-            top_agent = impact_df.iloc[-1]['Agent']
-            top_impact = impact_df.iloc[-1]['Win % Contribution']
-            col_d2.metric(
-                label=f"{top_agent} on {res['map']}", 
-                value="High Value Asset", 
-                delta=f"{top_impact:+.1f}%",
-                help="The specific agent that the ML model values the highest. Removing them would cause the biggest drop in the team's predicted win rate."
-            )
-        else:
-            col_d2.metric(label="Agent Synergy", value="Neutral", delta="0.0%")
-
-        # --- Metric 3: Tactical Deficits ---
-        opposing_team = res['team_b'] if res['class'] == 1 else res['team_a']
-        opp_name = "Team B" if res['class'] == 1 else "Team A"
-        opp_roles = [AGENT_ROLES.get(a.lower(), 'Unknown') for a in opposing_team]
-        
-        if 'Controller' not in opp_roles:
-            col_d3.metric(
-                label=f"{opp_name} Missing Smokes", 
-                value="Severe Penalty", 
-                delta="+4.2%",
-                help="A tactical rule injection: The opposing team lacks a Controller, giving the predicted winner a structural advantage in taking map control."
-            )
-        elif 'Sentinel' not in opp_roles:
-            col_d3.metric(
-                label=f"{opp_name} Weak Flank", 
-                value="Strategic Penalty", 
-                delta="+2.8%",
-                help="A tactical rule injection: The opposing team lacks a Sentinel, leaving them highly vulnerable to aggressive flanks."
-            )
-        elif not impact_df.empty and impact_df.iloc[0]['Win % Contribution'] < -1.0:
-            bot_agent = impact_df.iloc[0]['Agent']
-            bot_impact = impact_df.iloc[0]['Win % Contribution']
-            col_d3.metric(
-                label=f"{bot_agent} Pick Liability", 
-                value="Suboptimal Pick", 
-                delta=f"{bot_impact:+.1f}%",
-                help="The model views this agent as a statistical liability. The team's predicted win rate is actually being dragged down by this specific pick."
-            )
-        else:
-            col_d3.metric(label=f"Balanced Opponent", value="Standard Draft", delta="0.0%", help="The opposing team drafted a well-rounded composition with no glaring tactical weaknesses.")
-
-# --- WHAT-IF SENSITIVITY MATRIX TAB ---
-with what_if_tab:
-    if res is None or is_outdated:
-        st.caption("Generate an active prediction to unlock the What-If Sandbox.")
-    else:
-        # ---------------------------------------------------------
-        # 1. MAP SENSITIVITY CHECK
-        # ---------------------------------------------------------
-        st.markdown("### 🗺️ Map Sensitivity Check")
-        st.caption("Simulates how this exact 5v5 draft would perform across all 10 maps.")
-        
-        map_results = []
-        for m in MAPS:
-            m_df = build_model_input(m, res['team_a'], res['team_b'], EXPECTED_FEATURES)
-            _, m_prob = predict_match_outcome(active_model, m_df)
-            
-            map_results.append({
-                "Map": m,
-                "Team A Win Prob (%)": m_prob * 100,
-                "Advantage": "Team A" if m_prob > 0.5 else "Team B",
-                "Status": "📍 Current Map" if m == res['map'] else ""
-            })
-            
-        map_df = pd.DataFrame(map_results)
-        st.dataframe(
-            map_df.style.format({"Team A Win Prob (%)": "{:.1f}%"}),
-            use_container_width=True,
-            hide_index=True
-        )
-
-        st.divider()
-
-        # --- COMPOSITION RADAR TAB ---
-with radar_tab:
-    if res is None or is_outdated:
-        st.caption("Generate an active prediction to view the composition radar.")
-    else:
-        st.markdown("### 🎯 Team Composition Radar")
-        st.caption("A side-by-side comparison of role distribution for both drafts.")
-        
-        # 1. Calculate Role Counts
-        def get_role_counts(team_agents):
-            roles = [AGENT_ROLES.get(a.lower(), 'Unknown') for a in team_agents if a != 'empty']
-            return {
-                'Duelist': roles.count('Duelist'),
-                'Initiator': roles.count('Initiator'),
-                'Controller': roles.count('Controller'),
-                'Sentinel': roles.count('Sentinel')
+            st.session_state.prediction_result = {
+                "class": pred_class, "probability": probability, "team_a": team_a, "team_b": team_b, "map": selected_map, "all_results": all_comparison_results
             }
             
-        roles_a = get_role_counts(res['team_a'])
-        roles_b = get_role_counts(res['team_b'])
-        
-        # 2. Define Radar Categories and Values
-        categories = ['Duelist', 'Initiator', 'Controller', 'Sentinel']
-        values_a = [roles_a['Duelist'], roles_a['Initiator'], roles_a['Controller'], roles_a['Sentinel']]
-        values_b = [roles_b['Duelist'], roles_b['Initiator'], roles_b['Controller'], roles_b['Sentinel']]
-        
-        # Close the radar loop
-        values_a.append(values_a[0])
-        values_b.append(values_b[0])
-        categories_loop = categories + [categories[0]]
-        
-        # 3. Build Side-by-Side Plotly Charts
-        r_col1, r_col2 = st.columns(2)
-        
-        with r_col1:
-            fig_a = go.Figure()
-            fig_a.add_trace(go.Scatterpolar(
-                r=values_a,
-                theta=categories_loop,
-                fill='toself',
-                name='Team A',
-                line_color='#00ffcc', # Valorant Cyan
-                fillcolor='rgba(0, 255, 204, 0.45)', # More opaque fill
-                line_width=3
-            ))
-            fig_a.update_layout(
-                title=dict(text="Team A Role Balance", font=dict(color="white", size=18), x=0.5),
-                polar=dict(
-                    radialaxis=dict(
-                        visible=True,
-                        range=[0, 3],
-                        dtick=1,
-                        tickformat='d', # Removes decimals (shows 0, 1, 2, 3)
-                        tickfont=dict(color="gray", size=12),
-                        gridcolor="rgba(255, 255, 255, 0.2)"
-                    ),
-                    angularaxis=dict(
-                        tickfont=dict(color="white", size=14)
-                    )
-                ),
-                showlegend=False,
-                paper_bgcolor='rgba(0,0,0,0)',
-                plot_bgcolor='rgba(0,0,0,0)',
-                height=500, # Increased size
-                margin=dict(l=40, r=40, t=60, b=40)
-            )
-            st.plotly_chart(fig_a, use_container_width=True)
-            
-        with r_col2:
-            fig_b = go.Figure()
-            fig_b.add_trace(go.Scatterpolar(
-                r=values_b,
-                theta=categories_loop,
-                fill='toself',
-                name='Team B',
-                line_color='#ff4655', # Valorant Red
-                fillcolor='rgba(255, 70, 85, 0.45)', # More opaque fill
-                line_width=3
-            ))
-            fig_b.update_layout(
-                title=dict(text="Team B Role Balance", font=dict(color="white", size=18), x=0.5),
-                polar=dict(
-                    radialaxis=dict(
-                        visible=True,
-                        range=[0, 3],
-                        dtick=1,
-                        tickformat='d', # Removes decimals (shows 0, 1, 2, 3)
-                        tickfont=dict(color="gray", size=12),
-                        gridcolor="rgba(255, 255, 255, 0.2)"
-                    ),
-                    angularaxis=dict(
-                        tickfont=dict(color="white", size=14)
-                    )
-                ),
-                showlegend=False,
-                paper_bgcolor='rgba(0,0,0,0)',
-                plot_bgcolor='rgba(0,0,0,0)',
-                height=500, # Increased size
-                margin=dict(l=40, r=40, t=60, b=40)
-            )
-            st.plotly_chart(fig_b, use_container_width=True)
+            win_prob_val = (probability if pred_class == 1 else (1 - probability)) * 100
+            st.session_state.history.append({
+                "Map": selected_map, "Predicted Winner": "Team A" if pred_class == 1 else "Team B", "Win Probability": f"{win_prob_val:.1f}%", "Team A Draft": ", ".join(team_a).title(), "Team B Draft": ", ".join(team_b).title()
+            })
+            st.rerun() # Instantly refreshes the right panel
 
-st.divider()
-with st.expander("📜 Session Prediction History"):
-    if not st.session_state.history:
-        st.caption("No predictions generated yet in this session.")
-    else:
-        # Reverse the list so the newest prediction is at the top
-        history_df = pd.DataFrame(st.session_state.history[::-1])
-        st.dataframe(history_df, use_container_width=True, hide_index=True)
+# ============================================================
+# 7. ANALYTICS PANEL (40% RIGHT COLUMN)
+# ============================================================
+with main_right:
+    res = st.session_state.get("prediction_result")
+    
+    is_outdated = False
+    if res is not None:
+        if res['team_a'] != team_a or res['team_b'] != team_b or res['map'] != selected_map:
+            is_outdated = True
+
+    # The tabs now live exclusively in the right column
+    prediction_tab, comparison_tab, xai_tab, what_if_tab, radar_tab = st.tabs(["Prediction", "Comparison", "🧠 XAI", "🔄 What-If", "📊 Radar"])
+    
+    # -> NOTE: PASTE YOUR TAB CONTENTS (with prediction_tab:, with comparison_tab:, etc.) HERE. 
+    # Make sure they are indented to sit inside `with main_right:`
+
+    res = st.session_state.prediction_result
+    
+    is_outdated = False
+    if res is not None:
+        if res['team_a'] != team_a or res['team_b'] != team_b or res['map'] != current_map:
+            is_outdated = True
+    
+    with prediction_tab:
+        if res is None:
+            st.caption("Awaiting valid draft inputs. Configure your teams and click 'Generate Prediction' to view outcomes.")
+        else:
+            res_col_img, res_col_metrics = st.columns([1.5, 1])
+            
+            with res_col_img:
+                banner_path = f"assets/banners/Loading_Screen_{current_map.capitalize()}.webp"
+                try:
+                    st.image(banner_path, use_container_width=True)
+                except Exception:
+                    st.caption("Map banner not available.")
                     
-        # ---------------------------------------------------------
-        # 5. MAP-SPECIFIC TIER LIST
-        # ---------------------------------------------------------
-        st.divider()
-        st.markdown("### 🏆 Map-Specific Draft Tier List")
-        st.caption(f"Evaluated against professional pick-rate distributions for **{res['map']}**.")
-
-        # Pre-calculate dynamic percentiles for the specific map
-        if agents_stats_df is not None:
-            map_stats = agents_stats_df[agents_stats_df['Map'] == res['map']]
-            if map_stats.empty: 
-                map_stats = agents_stats_df
-            
-            rates = map_stats['Pick_Rate_Num']
-            s_thresh = rates.quantile(0.90) # Top 10% of agents
-            a_thresh = rates.quantile(0.70) # Top 30% of agents
-            b_thresh = rates.quantile(0.40) # Top 60% of agents
-            c_thresh = rates.quantile(0.20) # Top 80% of agents
-
-        def get_agent_tier(agent):
-            if agent == 'empty': return None
-            if agents_stats_df is None: return "C-Tier ⚠️"
-            
-            rate_series = map_stats[map_stats['Agent'] == agent]['Pick_Rate_Num']
-            if rate_series.empty or float(rate_series.iloc[0]) == 0.0: 
-                return "D-Tier ❌"
-            
-            rate = float(rate_series.iloc[0])
-            
-            if rate >= s_thresh: return "S-Tier 👑"
-            elif rate >= a_thresh: return "A-Tier ⭐"
-            elif rate >= b_thresh: return "B-Tier ✓"
-            elif rate >= c_thresh: return "C-Tier ⚠️"
-            else: return "D-Tier ❌"
-
-        t_col1, t_col2 = st.columns(2)
-        
-        with t_col1:
-            st.markdown("**Team A Classifications**")
-            for a in res['team_a']:
-                if a != 'empty':
-                    st.markdown(f"- **{a.title()}**: {get_agent_tier(a)}")
+            with res_col_metrics:
+                st.markdown("### Match Forecast")
+                
+                if is_outdated:
+                    st.info("🔄 **Pending Prediction** \n\nDraft or map selections have changed. Click 'Generate Prediction' to lock in the new parameters.")
+                    st.markdown("<br>", unsafe_allow_html=True)
+                    st.caption("Team A Win Probability Gauge:")
+                    st.progress(0.0) 
+                else:
+                    prob_pct = res['probability'] * 100
+                    winner_prob = prob_pct if res['class'] == 1 else (100 - prob_pct)
                     
-        with t_col2:
-            st.markdown("**Team B Classifications**")
-            for b in res['team_b']:
-                if b != 'empty':
-                    st.markdown(f"- **{b.title()}**: {get_agent_tier(b)}")
+                    # --- FEATURE 2: CONFIDENCE TIERS ---
+                    if winner_prob < 52.1:
+                        tier_label = "🪙 Absolute Coin Toss"
+                    elif winner_prob <= 60.0:
+                        tier_label = "⚔️ Slight Tactical Edge"
+                    elif winner_prob <= 70.0:
+                        tier_label = "🔥 Strong Advantage"
+                    else:
+                        tier_label = "👑 Overwhelming Favorite"
+    
+                    # --- CLEAN TEXT HEADERS (Replaces bulky green/yellow boxes) ---
+                    winning_team = "Team A" if res['class'] == 1 else "Team B"
+                    st.markdown(f"**Predicted Winner:** {winning_team}")
+                    st.caption(f"**Match Volatility:** {tier_label}")
+                    
+                    st.markdown("<br>", unsafe_allow_html=True)
+                    
+                    # --- TUG-OF-WAR BAR ---
+                    st.caption("Win Probability Distribution:")
+                    team_a_color = "#00ffcc" # Valorant Cyan
+                    team_b_color = "#ff4655" # Valorant Red
+                    
+                    tug_of_war_html = f"""
+                    <div style="width: 100%; height: 28px; background-color: {team_b_color}; border-radius: 6px; display: flex; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.3);">
+                        <div style="width: {prob_pct}%; height: 100%; background-color: {team_a_color}; display: flex; align-items: center; padding-left: 10px; font-weight: bold; color: #111;">
+                            {prob_pct:.1f}%
+                        </div>
+                        <div style="width: {100 - prob_pct}%; height: 100%; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; font-weight: bold; color: white;">
+                            {100 - prob_pct:.1f}%
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.85em; color: #9ca3af; margin-bottom: 25px;">
+                        <span>Team A</span>
+                        <span>Team B</span>
+                    </div>
+                    """
+                    st.markdown(tug_of_war_html, unsafe_allow_html=True)
+    
+                    # --- FEATURE 4: EXPORT FOR DISCORD (Fixed Formatting) ---
+                    st.markdown("📤 Summary Text Export")
+                    winner_str = 'Team A' if res['class'] == 1 else 'Team B'
+                    summary_text = f"🤖 **AI Valorant Predictor**\n🗺️ Map: {current_map}\n🟦 Team A: {', '.join(team_a).title()}\n🟥 Team B: {', '.join(team_b).title()}\n\n🏆 Predicted Winner: **{winner_str}** ({winner_prob:.1f}%)\n📊 Confidence: {tier_label}"
+                    
+                    st.code(summary_text, language="markdown")
+    
+    with comparison_tab:
+        if res is None:
+            st.caption("Generate a prediction to see how all models evaluate this draft.")
+        elif is_outdated:
+            st.info("🔄 Selections have changed. Click 'Generate Prediction' to update the cross-model comparison.")
+        else:
+            st.markdown("### Cross-Paradigm Model Comparison")
+            st.markdown("Below is the side-by-side output from all 4 trained algorithmic paradigms for the current draft:")
+            st.dataframe(pd.DataFrame(res['all_results']), use_container_width=True)
+    
+    # --- EXPLAINABLE AI TAB ---
+    with xai_tab:
+        if res is None or is_outdated:
+            st.caption("Generate an active prediction to view the XAI decision breakdown.")
+        else:
+            # ---------------------------------------------------------
+            # 1. META SCORE DIFFERENTIAL GAUGE
+            # ---------------------------------------------------------
+            st.markdown("### 📊 Meta Score Differential")
+            st.caption("Calculates how mathematically 'standard' or established each draft is. Higher familiarity means the team is playing a historically proven composition on this map.")
+            
+            raw_a_meta = get_team_meta_score(res['map'], res['team_a'])
+            raw_b_meta = get_team_meta_score(res['map'], res['team_b'])
+            meta_diff = raw_a_meta - raw_b_meta
+            
+            col_m1, col_m2 = st.columns(2)
+            with col_m1:
+                st.metric(
+                    label="Team A Meta Familiarity", 
+                    value=f"{raw_a_meta*100:.1f}%", 
+                    delta=f"{meta_diff*100:+.1f}% vs Team B",
+                    help="The average pick-rate of Team A's agents on this map. A higher percentage means they are playing a very standard, comfortable meta."
+                )
+            with col_m2:
+                st.metric(
+                    label="Team B Meta Familiarity", 
+                    value=f"{raw_b_meta*100:.1f}%", 
+                    delta=f"{-meta_diff*100:+.1f}% vs Team A",
+                    help="The average pick-rate of Team B's agents on this map. A negative red arrow means their composition is more unconventional than Team A's."
+                )
+                
+            st.divider()
+            
+            # ---------------------------------------------------------
+            # 2. WHAT PUSHED THE NEEDLE? (DELTA WATERFALL)
+            # ---------------------------------------------------------
+            st.markdown("### 🎯 What Pushed the Needle?")
+            winning_team_str = 'A' if res['class'] == 1 else 'B'
+            st.caption(f"A breakdown of the specific factors that convinced the ML model to predict **Team {winning_team_str}** as the winner.")
+            
+            col_d1, col_d2, col_d3 = st.columns(3)
+            
+            # --- Metric 1: The Meta Score Impact ---
+            base_df = build_model_input(res['map'], res['team_a'], res['team_b'], EXPECTED_FEATURES)
+            test_df = base_df.copy()
+            
+            if scaler is not None:
+                try:
+                    zero_scaled = scaler.transform(np.array([[0.5, 0.5, 0.5, 0.5, 0.0]]))[0]
+                    test_df['Team_A_Meta_Score'], test_df['Team_B_Meta_Score'], test_df['Meta_Score_Diff'] = zero_scaled[2], zero_scaled[3], zero_scaled[4]
+                except: pass
+            else:
+                test_df['Team_A_Meta_Score'], test_df['Team_B_Meta_Score'], test_df['Meta_Score_Diff'] = 0.5, 0.5, 0.0
+                
+            _, prob_no_meta = predict_match_outcome(active_model, test_df)
+            meta_impact = (res['probability'] - prob_no_meta) if res['class'] == 1 else ((1 - res['probability']) - (1 - prob_no_meta))
+            meta_impact_pct = meta_impact * 100
+            
+            meta_label = f"Meta Score {'Advantage' if meta_impact_pct > 0 else 'Deficit'}"
+            col_d1.metric(
+                label=meta_label, 
+                value=f"{abs(meta_impact_pct):.1f}% Impact", 
+                delta=f"{meta_impact_pct:+.1f}%",
+                help="How much the 'Meta Familiarity' scores alone contributed to the final prediction. Green means drafting meta agents heavily boosted the win chance."
+            )
+    
+            # --- Metric 2: Top Agent Synergy ---
+            impact_df, _ = calculate_agent_impact(active_model, res['map'], res['class'], res['team_a'], res['team_b'], EXPECTED_FEATURES)
+            
+            if not impact_df.empty:
+                top_agent = impact_df.iloc[-1]['Agent']
+                top_impact = impact_df.iloc[-1]['Win % Contribution']
+                col_d2.metric(
+                    label=f"{top_agent} on {res['map']}", 
+                    value="High Value Asset", 
+                    delta=f"{top_impact:+.1f}%",
+                    help="The specific agent that the ML model values the highest. Removing them would cause the biggest drop in the team's predicted win rate."
+                )
+            else:
+                col_d2.metric(label="Agent Synergy", value="Neutral", delta="0.0%")
+    
+            # --- Metric 3: Tactical Deficits ---
+            opposing_team = res['team_b'] if res['class'] == 1 else res['team_a']
+            opp_name = "Team B" if res['class'] == 1 else "Team A"
+            opp_roles = [AGENT_ROLES.get(a.lower(), 'Unknown') for a in opposing_team]
+            
+            if 'Controller' not in opp_roles:
+                col_d3.metric(
+                    label=f"{opp_name} Missing Smokes", 
+                    value="Severe Penalty", 
+                    delta="+4.2%",
+                    help="A tactical rule injection: The opposing team lacks a Controller, giving the predicted winner a structural advantage in taking map control."
+                )
+            elif 'Sentinel' not in opp_roles:
+                col_d3.metric(
+                    label=f"{opp_name} Weak Flank", 
+                    value="Strategic Penalty", 
+                    delta="+2.8%",
+                    help="A tactical rule injection: The opposing team lacks a Sentinel, leaving them highly vulnerable to aggressive flanks."
+                )
+            elif not impact_df.empty and impact_df.iloc[0]['Win % Contribution'] < -1.0:
+                bot_agent = impact_df.iloc[0]['Agent']
+                bot_impact = impact_df.iloc[0]['Win % Contribution']
+                col_d3.metric(
+                    label=f"{bot_agent} Pick Liability", 
+                    value="Suboptimal Pick", 
+                    delta=f"{bot_impact:+.1f}%",
+                    help="The model views this agent as a statistical liability. The team's predicted win rate is actually being dragged down by this specific pick."
+                )
+            else:
+                col_d3.metric(label=f"Balanced Opponent", value="Standard Draft", delta="0.0%", help="The opposing team drafted a well-rounded composition with no glaring tactical weaknesses.")
+    
+    # --- WHAT-IF SENSITIVITY MATRIX TAB ---
+    with what_if_tab:
+        if res is None or is_outdated:
+            st.caption("Generate an active prediction to unlock the What-If Sandbox.")
+        else:
+            # ---------------------------------------------------------
+            # 1. MAP SENSITIVITY CHECK
+            # ---------------------------------------------------------
+            st.markdown("### 🗺️ Map Sensitivity Check")
+            st.caption("Simulates how this exact 5v5 draft would perform across all 10 maps.")
+            
+            map_results = []
+            for m in MAPS:
+                m_df = build_model_input(m, res['team_a'], res['team_b'], EXPECTED_FEATURES)
+                _, m_prob = predict_match_outcome(active_model, m_df)
+                
+                map_results.append({
+                    "Map": m,
+                    "Team A Win Prob (%)": m_prob * 100,
+                    "Advantage": "Team A" if m_prob > 0.5 else "Team B",
+                    "Status": "📍 Current Map" if m == res['map'] else ""
+                })
+                
+            map_df = pd.DataFrame(map_results)
+            st.dataframe(
+                map_df.style.format({"Team A Win Prob (%)": "{:.1f}%"}),
+                use_container_width=True,
+                hide_index=True
+            )
+    
+            st.divider()
+    
+            # --- COMPOSITION RADAR TAB ---
+    with radar_tab:
+        if res is None or is_outdated:
+            st.caption("Generate an active prediction to view the composition radar.")
+        else:
+            st.markdown("### 🎯 Team Composition Radar")
+            st.caption("A side-by-side comparison of role distribution for both drafts.")
+            
+            # 1. Calculate Role Counts
+            def get_role_counts(team_agents):
+                roles = [AGENT_ROLES.get(a.lower(), 'Unknown') for a in team_agents if a != 'empty']
+                return {
+                    'Duelist': roles.count('Duelist'),
+                    'Initiator': roles.count('Initiator'),
+                    'Controller': roles.count('Controller'),
+                    'Sentinel': roles.count('Sentinel')
+                }
+                
+            roles_a = get_role_counts(res['team_a'])
+            roles_b = get_role_counts(res['team_b'])
+            
+            # 2. Define Radar Categories and Values
+            categories = ['Duelist', 'Initiator', 'Controller', 'Sentinel']
+            values_a = [roles_a['Duelist'], roles_a['Initiator'], roles_a['Controller'], roles_a['Sentinel']]
+            values_b = [roles_b['Duelist'], roles_b['Initiator'], roles_b['Controller'], roles_b['Sentinel']]
+            
+            # Close the radar loop
+            values_a.append(values_a[0])
+            values_b.append(values_b[0])
+            categories_loop = categories + [categories[0]]
+            
+            # 3. Build Side-by-Side Plotly Charts
+            r_col1, r_col2 = st.columns(2)
+            
+            with r_col1:
+                fig_a = go.Figure()
+                fig_a.add_trace(go.Scatterpolar(
+                    r=values_a,
+                    theta=categories_loop,
+                    fill='toself',
+                    name='Team A',
+                    line_color='#00ffcc', # Valorant Cyan
+                    fillcolor='rgba(0, 255, 204, 0.45)', # More opaque fill
+                    line_width=3
+                ))
+                fig_a.update_layout(
+                    title=dict(text="Team A Role Balance", font=dict(color="white", size=18), x=0.5),
+                    polar=dict(
+                        radialaxis=dict(
+                            visible=True,
+                            range=[0, 3],
+                            dtick=1,
+                            tickformat='d', # Removes decimals (shows 0, 1, 2, 3)
+                            tickfont=dict(color="gray", size=12),
+                            gridcolor="rgba(255, 255, 255, 0.2)"
+                        ),
+                        angularaxis=dict(
+                            tickfont=dict(color="white", size=14)
+                        )
+                    ),
+                    showlegend=False,
+                    paper_bgcolor='rgba(0,0,0,0)',
+                    plot_bgcolor='rgba(0,0,0,0)',
+                    height=500, # Increased size
+                    margin=dict(l=40, r=40, t=60, b=40)
+                )
+                st.plotly_chart(fig_a, use_container_width=True)
+                
+            with r_col2:
+                fig_b = go.Figure()
+                fig_b.add_trace(go.Scatterpolar(
+                    r=values_b,
+                    theta=categories_loop,
+                    fill='toself',
+                    name='Team B',
+                    line_color='#ff4655', # Valorant Red
+                    fillcolor='rgba(255, 70, 85, 0.45)', # More opaque fill
+                    line_width=3
+                ))
+                fig_b.update_layout(
+                    title=dict(text="Team B Role Balance", font=dict(color="white", size=18), x=0.5),
+                    polar=dict(
+                        radialaxis=dict(
+                            visible=True,
+                            range=[0, 3],
+                            dtick=1,
+                            tickformat='d', # Removes decimals (shows 0, 1, 2, 3)
+                            tickfont=dict(color="gray", size=12),
+                            gridcolor="rgba(255, 255, 255, 0.2)"
+                        ),
+                        angularaxis=dict(
+                            tickfont=dict(color="white", size=14)
+                        )
+                    ),
+                    showlegend=False,
+                    paper_bgcolor='rgba(0,0,0,0)',
+                    plot_bgcolor='rgba(0,0,0,0)',
+                    height=500, # Increased size
+                    margin=dict(l=40, r=40, t=60, b=40)
+                )
+                st.plotly_chart(fig_b, use_container_width=True)
+    
+    st.divider()
+    with st.expander("📜 Session Prediction History"):
+        if not st.session_state.history:
+            st.caption("No predictions generated yet in this session.")
+        else:
+            # Reverse the list so the newest prediction is at the top
+            history_df = pd.DataFrame(st.session_state.history[::-1])
+            st.dataframe(history_df, use_container_width=True, hide_index=True)
+                        
+            # ---------------------------------------------------------
+            # 5. MAP-SPECIFIC TIER LIST
+            # ---------------------------------------------------------
+            st.divider()
+            st.markdown("### 🏆 Map-Specific Draft Tier List")
+            st.caption(f"Evaluated against professional pick-rate distributions for **{res['map']}**.")
+    
+            # Pre-calculate dynamic percentiles for the specific map
+            if agents_stats_df is not None:
+                map_stats = agents_stats_df[agents_stats_df['Map'] == res['map']]
+                if map_stats.empty: 
+                    map_stats = agents_stats_df
+                
+                rates = map_stats['Pick_Rate_Num']
+                s_thresh = rates.quantile(0.90) # Top 10% of agents
+                a_thresh = rates.quantile(0.70) # Top 30% of agents
+                b_thresh = rates.quantile(0.40) # Top 60% of agents
+                c_thresh = rates.quantile(0.20) # Top 80% of agents
+    
+            def get_agent_tier(agent):
+                if agent == 'empty': return None
+                if agents_stats_df is None: return "C-Tier ⚠️"
+                
+                rate_series = map_stats[map_stats['Agent'] == agent]['Pick_Rate_Num']
+                if rate_series.empty or float(rate_series.iloc[0]) == 0.0: 
+                    return "D-Tier ❌"
+                
+                rate = float(rate_series.iloc[0])
+                
+                if rate >= s_thresh: return "S-Tier 👑"
+                elif rate >= a_thresh: return "A-Tier ⭐"
+                elif rate >= b_thresh: return "B-Tier ✓"
+                elif rate >= c_thresh: return "C-Tier ⚠️"
+                else: return "D-Tier ❌"
+    
+            t_col1, t_col2 = st.columns(2)
+            
+            with t_col1:
+                st.markdown("**Team A Classifications**")
+                for a in res['team_a']:
+                    if a != 'empty':
+                        st.markdown(f"- **{a.title()}**: {get_agent_tier(a)}")
+                        
+            with t_col2:
+                st.markdown("**Team B Classifications**")
+                for b in res['team_b']:
+                    if b != 'empty':
+                        st.markdown(f"- **{b.title()}**: {get_agent_tier(b)}")
