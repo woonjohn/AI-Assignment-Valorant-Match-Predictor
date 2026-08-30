@@ -61,6 +61,14 @@ def load_assets():
     except Exception as e:
         agents_stats_df = None
 
+    # Pre-load map stats
+    try:
+        maps_stats_df = pd.read_csv('maps_stats.csv')
+        maps_stats_df['Attacker_Win_Pct'] = maps_stats_df['Attacker Side Win Percentage'].astype(str).str.rstrip('%').astype(float) / 100.0
+        maps_stats_df['Defender_Win_Pct'] = maps_stats_df['Defender Side Win Percentage'].astype(str).str.rstrip('%').astype(float) / 100.0
+    except Exception:
+        maps_stats_df = None
+    
     # Pre-load scaler
     try:
         scaler = joblib.load('scaler.pkl')
@@ -84,7 +92,7 @@ def load_assets():
 
     return agents_stats_df, scaler, loaded_models
 
-agents_stats_df, scaler, models_dict = load_assets()
+agents_stats_df, maps_stats_df, scaler, models_dict = load_assets()
 
 # Verify at least one model is operational
 available_models = {k: v for k, v in models_dict.items() if v is not None}
@@ -177,6 +185,16 @@ def get_team_meta_score(map_name: str, team_agents: list) -> float:
     pick_rates = sub_stats[sub_stats['Agent'].isin(team_agents)]['Pick_Rate_Num']
     return float(pick_rates.mean()) if not pick_rates.empty else 0.50
 
+def get_map_win_pct(map_name: str) -> tuple:
+    """Returns (attacker_win_pct, defender_win_pct) for the given map."""
+    if maps_stats_df is None:
+        return 0.50, 0.50
+    sub_stats = maps_stats_df[maps_stats_df['Map'] == map_name]
+    if sub_stats.empty:
+        return 0.50, 0.50
+    # Mean is used in case the CSV has multiple rows (e.g., different stages) for the same map
+    return float(sub_stats['Attacker_Win_Pct'].mean()), float(sub_stats['Defender_Win_Pct'].mean())
+
 def build_model_input(selected_map: str, team_a_agents: list, team_b_agents: list, expected_features: list) -> pd.DataFrame:
     """Transforms inputs into the 73-feature vector with scaling."""
     input_dict = {feature: 0.0 for feature in expected_features}
@@ -200,23 +218,26 @@ def build_model_input(selected_map: str, team_a_agents: list, team_b_agents: lis
                 input_dict[agent_col] = 1.0
 
     # 3. Numerical Feature Scaling
+    atk_pct, def_pct = get_map_win_pct(selected_map)
     team_a_meta = get_team_meta_score(selected_map, team_a_agents)
     team_b_meta = get_team_meta_score(selected_map, team_b_agents)
     meta_diff = team_a_meta - team_b_meta
 
     if scaler is not None:
         try:
-            raw_numeric = np.array([[0.5, 0.5, team_a_meta, team_b_meta, meta_diff]])
+            # Pass the REAL map percentages into the scaler
+            raw_numeric = np.array([[atk_pct, def_pct, team_a_meta, team_b_meta, meta_diff]])
             scaled_numeric = scaler.transform(raw_numeric)[0]
             
-            input_dict['Attacker_Win_Pct'] = scaled_numeric[0]
-            input_dict['Defender_Win_Pct'] = scaled_numeric[1]
-            input_dict['Team_A_Meta_Score'] = scaled_numeric[2]
-            input_dict['Team_B_Meta_Score'] = scaled_numeric[3]
-            input_dict['Meta_Score_Diff'] = scaled_numeric[4]
+            input_dict['Attacker_Win_Pct'] = float(scaled_numeric[0])
+            input_dict['Defender_Win_Pct'] = float(scaled_numeric[1])
+            input_dict['Team_A_Meta_Score'] = float(scaled_numeric[2])
+            input_dict['Team_B_Meta_Score'] = float(scaled_numeric[3])
+            input_dict['Meta_Score_Diff'] = float(scaled_numeric[4])
         except Exception:
-            input_dict['Attacker_Win_Pct'] = 0.5
-            input_dict['Defender_Win_Pct'] = 0.5
+            # Fallback to unscaled real numbers
+            input_dict['Attacker_Win_Pct'] = atk_pct
+            input_dict['Defender_Win_Pct'] = def_pct
             input_dict['Team_A_Meta_Score'] = team_a_meta
             input_dict['Team_B_Meta_Score'] = team_b_meta
             input_dict['Meta_Score_Diff'] = meta_diff
