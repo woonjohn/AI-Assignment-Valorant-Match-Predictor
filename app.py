@@ -94,12 +94,18 @@ if not available_models:
 
 # Set feature schema
 EXPECTED_FEATURES = [
-    'Map_Split', 'Team_A_has_chamber', 'Team_A_has_kayo', 'Team_A_has_phoenix', 'Team_A_has_sova',
-    'Team_A_has_waylay', 'Team_B_has_breach', 'Team_B_has_brimstone', 'Team_B_has_chamber', 'Team_B_has_deadlock',
-    'Team_B_has_fade', 'Team_B_has_gekko', 'Team_B_has_harbor', 'Team_B_has_iso', 'Team_B_has_jett',
-    'Team_B_has_kayo', 'Team_B_has_killjoy', 'Team_B_has_phoenix', 'Team_B_has_raze', 'Team_B_has_reyna',
-    'Team_B_has_sage', 'Team_B_has_skye', 'Team_B_has_sova', 'Team_B_has_tejo', 'Team_B_has_veto',
-    'Team_B_has_vyse', 'Team_B_has_waylay', 'Team_A_Meta_Score', 'Team_B_Meta_Score', 'Meta_Score_Diff'
+    "Map_Abyss", "Map_Ascent", "Map_Bind", "Map_Breeze", "Map_Corrode", "Map_Fracture", "Map_Haven", "Map_Lotus", "Map_Pearl", "Map_Split",
+    "Team_A_has_astra", "Team_A_has_breach", "Team_A_has_brimstone", "Team_A_has_chamber", "Team_A_has_clove", "Team_A_has_cypher",
+    "Team_A_has_deadlock", "Team_A_has_fade", "Team_A_has_gekko", "Team_A_has_harbor", "Team_A_has_iso", "Team_A_has_jett",
+    "Team_A_has_kayo", "Team_A_has_killjoy", "Team_A_has_miks", "Team_A_has_neon", "Team_A_has_omen", "Team_A_has_phoenix",
+    "Team_A_has_raze", "Team_A_has_reyna", "Team_A_has_sage", "Team_A_has_skye", "Team_A_has_sova", "Team_A_has_tejo",
+    "Team_A_has_veto", "Team_A_has_viper", "Team_A_has_vyse", "Team_A_has_waylay", "Team_A_has_yoru",
+    "Team_B_has_astra", "Team_B_has_breach", "Team_B_has_brimstone", "Team_B_has_chamber", "Team_B_has_clove", "Team_B_has_cypher",
+    "Team_B_has_deadlock", "Team_B_has_fade", "Team_B_has_gekko", "Team_B_has_harbor", "Team_B_has_iso", "Team_B_has_jett",
+    "Team_B_has_kayo", "Team_B_has_killjoy", "Team_B_has_miks", "Team_B_has_neon", "Team_B_has_omen", "Team_B_has_phoenix",
+    "Team_B_has_raze", "Team_B_has_reyna", "Team_B_has_sage", "Team_B_has_skye", "Team_B_has_sova", "Team_B_has_tejo",
+    "Team_B_has_veto", "Team_B_has_viper", "Team_B_has_vyse", "Team_B_has_waylay", "Team_B_has_yoru",
+    "Attacker_Win_Pct", "Defender_Win_Pct", "Team_A_Meta_Score", "Team_B_Meta_Score", "Meta_Score_Diff"
 ]
 
 MAPS = ['Abyss', 'Ascent', 'Bind', 'Breeze', 'Corrode', 'Fracture', 'Haven', 'Lotus', 'Pearl', 'Split']
