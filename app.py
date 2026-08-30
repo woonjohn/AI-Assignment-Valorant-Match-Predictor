@@ -725,7 +725,7 @@ with prediction_tab:
             if is_outdated:
                 st.info("🔄 **Pending Prediction** \n\nDraft or map selections have changed. Click 'Generate Prediction' to lock in the new parameters.")
                 st.markdown("<br>", unsafe_allow_html=True)
-                st.caption("Team A Win Probability Gauge:")
+                st.caption("Win Probability Distribution:")
                 st.progress(0.0) 
             else:
                 prob_pct = res['probability'] * 100
@@ -741,10 +741,16 @@ with prediction_tab:
                 else:
                     tier_label = "👑 Overwhelming Favorite"
 
-                # --- CLEAN TEXT HEADERS (Replaces bulky green/yellow boxes) ---
+                # --- CLEAN TEXT HEADERS  ---
                 winning_team = "Team A" if res['class'] == 1 else "Team B"
                 st.markdown(f"**Predicted Winner:** {winning_team}")
-                st.caption(f"**Match Volatility:** {tier_label}")
+                
+                # --- UPDATED VOLATILITY DISPLAY ---
+                volatility_html = f"""
+                <p style='color: #9ca3af; font-size: 0.85em; margin-bottom: 0px;'>Match Volatility:</p>
+                <h4 style='margin-top: 0px; margin-bottom: 15px;'>{tier_label}</h4>
+                """
+                st.markdown(volatility_html, unsafe_allow_html=True)
                 
                 st.markdown("<br>", unsafe_allow_html=True)
                 
