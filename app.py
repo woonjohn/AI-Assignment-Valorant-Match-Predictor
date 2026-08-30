@@ -744,11 +744,17 @@ with prediction_tab:
                 # --- SPACING & ALIGNMENT FIX ---
                 # We combine everything above the progress bar into one HTML block
                 # margin-top: 0px on the h3 pulls it perfectly in line with the map image
+                winner_color = "#00ffcc" if res['class'] == 1 else "#ff4655" 
+                
                 metrics_html = f"""
-                <h3 style='margin-top: 0px; padding-top: 0px; margin-bottom: 20px;'>Match Forecast</h3>
-                <p style='margin-bottom: 15px; font-size: 1.05em;'><strong>Predicted Winner:</strong> {winning_team}</p>
+                <h3 style='margin-top: 0px; padding-top: 0px; margin-bottom: 10px;'>Match Forecast</h3>
+                
+                <p style='color: #9ca3af; font-size: 0.85em; margin-bottom: 2px;'>Predicted Winner:</p>
+                <h4 style='margin-top: 0px; margin-bottom: 15px; color: {winner_color};'>🏆 {winning_team}</h4>
+                
                 <p style='color: #9ca3af; font-size: 0.85em; margin-bottom: 2px;'>Match Volatility:</p>
                 <h4 style='margin-top: 0px; margin-bottom: 25px;'>{tier_label}</h4>
+                
                 <p style='color: #9ca3af; font-size: 0.85em; margin-bottom: 8px;'>Win Probability Distribution:</p>
                 """
                 st.markdown(metrics_html, unsafe_allow_html=True)
