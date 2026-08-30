@@ -13,6 +13,26 @@ import warnings
 warnings.filterwarnings('ignore', category=UserWarning)
 
 # ============================================================
+# INITIALIZE SESSION STATE (FIXED DEFAULT DRAFT)
+# ============================================================
+# Historically proven 2021-2023 Meta Drafts
+default_team_a = ["jett", "omen", "sova", "killjoy", "kay/o"]
+default_team_b = ["raze", "astra", "fade", "cypher", "breach"]
+
+for i in range(5):
+    # Initialize Team A
+    if f"a_slot_{i}" not in st.session_state:
+        st.session_state[f"a_slot_{i}"] = default_team_a[i]
+    
+    # Initialize Team B
+    if f"b_slot_{i}" not in st.session_state:
+        st.session_state[f"b_slot_{i}"] = default_team_b[i]
+
+# Set a standard default map
+if "map_choice" not in st.session_state:
+    st.session_state["map_choice"] = "Ascent"
+
+# ============================================================
 # 1. PAGE CONFIGURATION
 # ============================================================
 st.set_page_config(
