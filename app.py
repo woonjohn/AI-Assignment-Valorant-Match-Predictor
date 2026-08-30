@@ -16,7 +16,7 @@ warnings.filterwarnings('ignore', category=UserWarning)
 # INITIALIZE SESSION STATE (FIXED DEFAULT DRAFT)
 # ============================================================
 # Historically proven 2021-2023 Meta Drafts
-default_team_a = ["jett", "omen", "sova", "killjoy", "kay/o"]
+default_team_a = ["jett", "omen", "sova", "killjoy", "kayo"]
 default_team_b = ["raze", "astra", "fade", "cypher", "breach"]
 
 for i in range(5):
