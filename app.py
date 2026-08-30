@@ -90,7 +90,7 @@ def load_assets():
         except Exception:
             loaded_models[name] = None  # Explicitly store None if file is missing
 
-    return agents_stats_df, scaler, loaded_models
+    return agents_stats_df, maps_stats_df, scaler, loaded_models
 
 agents_stats_df, maps_stats_df, scaler, models_dict = load_assets()
 
