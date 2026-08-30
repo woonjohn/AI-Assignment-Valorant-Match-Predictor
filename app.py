@@ -751,7 +751,28 @@ with prediction_tab:
                     
                 st.markdown("<br>", unsafe_allow_html=True)
                 st.caption("Team A Win Probability Gauge:")
-                st.progress(float(res['probability']))
+                # --- NEW: E-SPORTS TUG-OF-WAR BAR ---
+                st.markdown("<br>", unsafe_allow_html=True)
+                st.caption("Win Probability Distribution:")
+                
+                team_a_color = "#00ffcc" # Valorant Cyan
+                team_b_color = "#ff4655" # Valorant Red
+                
+                tug_of_war_html = f"""
+                <div style="width: 100%; height: 28px; background-color: {team_b_color}; border-radius: 6px; display: flex; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.3);">
+                    <div style="width: {prob_pct}%; height: 100%; background-color: {team_a_color}; display: flex; align-items: center; padding-left: 10px; font-weight: bold; color: #111;">
+                        {prob_pct:.1f}%
+                    </div>
+                    <div style="width: {100 - prob_pct}%; height: 100%; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; font-weight: bold; color: white;">
+                        {100 - prob_pct:.1f}%
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.85em; color: #9ca3af;">
+                    <span>Team A</span>
+                    <span>Team B</span>
+                </div>
+                """
+                st.markdown(tug_of_war_html, unsafe_allow_html=True)
 
                 # --- FEATURE 4: EXPORT FOR DISCORD ---
                 st.markdown("<br>##### 📤 Export for Discord", unsafe_allow_html=True)
