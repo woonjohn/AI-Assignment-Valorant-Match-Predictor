@@ -740,7 +740,6 @@ with prediction_tab:
                     tier_label = "🔥 Strong Advantage"
                 else:
                     tier_label = "👑 Overwhelming Favorite"
-                    st.snow()
 
                 # --- CLEAN TEXT HEADERS (Replaces bulky green/yellow boxes) ---
                 winning_team = "Team A" if res['class'] == 1 else "Team B"
