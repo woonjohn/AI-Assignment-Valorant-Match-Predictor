@@ -481,41 +481,40 @@ for team in ['a', 'b']:
 # 5. MAIN UI HEADER
 # ============================================================
 st.markdown("""
-    <style>
-    .val-title-container {
-        padding-top: 1rem;
-        padding-bottom: 1rem;
-    }
-    .val-title {
-        font-size: 3.2rem;
-        font-weight: 900;
-        text-transform: uppercase;
-        letter-spacing: 1.5px;
-        margin-bottom: 0px;
-        line-height: 1.2;
-    }
-    .val-title span {
-        background: linear-gradient(90deg, #ff4655 0%, #ff7c87 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-    .val-subtitle {
-        font-size: 1.1rem;
-        color: #9ca3af;
-        margin-top: 5px;
-        margin-bottom: 15px;
-        font-weight: 400;
-    }
-    </style>
-    
-    <div class="val-title-container">
-        <div class="val-title">🎮 <span>Valorant</span> Tactical Predictor</div>
-        <div class="val-subtitle">Select the map and drafted agents to forecast the win probability.</div>
-        
-        <div style="background-color: rgba(255, 70, 85, 0.1); border-left: 4px solid #ff4655; padding: 12px 16px; margin-top: 15px; border-radius: 4px; font-size: 0.95rem; color: #e5e7eb;">
-            <strong>📝 Pre-Match Directive:</strong> This engine evaluates historical VCT composition mathematics. Always factor in your squad's mechanical comfort and prepared set-plays alongside the AI forecast.
-        </div>
-    </div>
+<style>
+.val-title-container {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+}
+.val-title {
+    font-size: 3.2rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 0px;
+    line-height: 1.2;
+}
+.val-title span {
+    background: linear-gradient(90deg, #ff4655 0%, #ff7c87 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.val-subtitle {
+    font-size: 1.1rem;
+    color: #9ca3af;
+    margin-top: 5px;
+    margin-bottom: 15px;
+    font-weight: 400;
+}
+</style>
+
+<div class="val-title-container">
+<div class="val-title">🎮 <span>Valorant</span> Tactical Predictor</div>
+<div class="val-subtitle">Select the map and drafted agents to forecast the win probability.</div>
+<div style="background-color: rgba(255, 70, 85, 0.1); border-left: 4px solid #ff4655; padding: 12px 16px; margin-top: 15px; border-radius: 4px; font-size: 0.95rem; color: #e5e7eb;">
+<strong>📝 Pre-Match Directive:</strong> This engine evaluates historical VCT composition mathematics. Always factor in your squad's mechanical comfort and prepared set-plays alongside the AI forecast.
+</div>
+</div>
 """, unsafe_allow_html=True)
 
 if active_model is None:
