@@ -466,6 +466,9 @@ active_model = models_dict.get(selected_model_name)
 if "prediction_result" not in st.session_state:
     st.session_state.prediction_result = None
 
+if "history" not in st.session_state:
+    st.session_state.history = []
+
 # Initialize session state for slots if they don't exist
 for team in ['a', 'b']:
     for i in range(5):
@@ -643,6 +646,16 @@ if predict_clicked:
             "all_results": all_comparison_results
         }
 
+        # Calculate the winner's display probability
+        win_prob_val = (probability if pred_class == 1 else (1 - probability)) * 100
+        st.session_state.history.append({
+            "Map": selected_map,
+            "Predicted Winner": "Team A" if pred_class == 1 else "Team B",
+            "Win Probability": f"{win_prob_val:.1f}%",
+            "Team A Draft": ", ".join(team_a).title(),
+            "Team B Draft": ", ".join(team_b).title()
+        })
+
 # ============================================================
 # 7. RESULT DISPLAY TABS
 # ============================================================
@@ -680,14 +693,36 @@ with prediction_tab:
                 st.progress(0.0) 
             else:
                 prob_pct = res['probability'] * 100
+                winner_prob = prob_pct if res['class'] == 1 else (100 - prob_pct)
+                
+                # --- FEATURE 2: CONFIDENCE TIERS ---
+                if winner_prob < 52.1:
+                    tier_label = "🪙 Absolute Coin Toss"
+                elif winner_prob <= 60.0:
+                    tier_label = "⚔️ Slight Tactical Edge"
+                elif winner_prob <= 70.0:
+                    tier_label = "🔥 Strong Advantage"
+                else:
+                    tier_label = "👑 Overwhelming Favorite"
+
+                # Display Outcomes
                 if res['class'] == 1:
                     st.success(f"**Advantage: Team A** \n\nWin Probability: {prob_pct:.1f}%")
                 else:
                     st.warning(f"**Advantage: Team B** \n\nTeam A Win Probability: {prob_pct:.1f}%")
+                
+                st.caption(f"**Match Volatility:** {tier_label}")
                     
                 st.markdown("<br>", unsafe_allow_html=True)
                 st.caption("Team A Win Probability Gauge:")
                 st.progress(float(res['probability']))
+
+                # --- FEATURE 4: EXPORT FOR DISCORD ---
+                st.markdown("<br>##### 📤 Export for Discord", unsafe_allow_html=True)
+                winner_str = 'Team A' if res['class'] == 1 else 'Team B'
+                summary_text = f"🤖 **AI Valorant Predictor**\n🗺️ Map: {current_map}\n🟦 Team A: {', '.join(team_a).title()}\n🟥 Team B: {', '.join(team_b).title()}\n\n🏆 Predicted Winner: **{winner_str}** ({winner_prob:.1f}%)\n📊 Confidence: {tier_label}"
+                
+                st.code(summary_text, language="markdown")
 
 with comparison_tab:
     if res is None:
@@ -944,6 +979,15 @@ with radar_tab:
                 margin=dict(l=40, r=40, t=60, b=40)
             )
             st.plotly_chart(fig_b, use_container_width=True)
+
+st.divider()
+with st.expander("📜 Session Prediction History"):
+    if not st.session_state.history:
+        st.caption("No predictions generated yet in this session.")
+    else:
+        # Reverse the list so the newest prediction is at the top
+        history_df = pd.DataFrame(st.session_state.history[::-1])
+        st.dataframe(history_df, use_container_width=True, hide_index=True)
                     
         # ---------------------------------------------------------
         # 5. MAP-SPECIFIC TIER LIST
