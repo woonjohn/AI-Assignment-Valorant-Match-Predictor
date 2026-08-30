@@ -452,7 +452,14 @@ def recommend_optimal_agent(team_key, current_draft, opposing_draft, selected_ma
 # ============================================================
 st.sidebar.header("⚙️ Model Settings")
 model_options = list(models_dict.keys())
-selected_model_name = st.sidebar.selectbox("Active Prediction Engine:", model_options)
+
+# Safely find the index of Logistic Regression (fallback to 0 if the exact name changes)
+try:
+    default_idx = model_options.index("Logistic Regression (Linear Baseline)")
+except ValueError:
+    default_idx = 0
+
+selected_model_name = st.sidebar.selectbox("Active Prediction Engine:", model_options, index=default_idx)
 active_model = models_dict.get(selected_model_name)
 
 if "prediction_result" not in st.session_state:
