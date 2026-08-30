@@ -10,12 +10,6 @@ import io
 import random
 import warnings
 
-if st.button("🚨 FIX FEATURES BUG 🚨"):
-    import joblib
-    # Make sure this matches your model's exact file name
-    m = joblib.load('xgboost_tuned_model.pkl') 
-    st.write(list(m.feature_names_in_))
-
 # Suppress sklearn version warnings
 warnings.filterwarnings('ignore', category=UserWarning)
 
