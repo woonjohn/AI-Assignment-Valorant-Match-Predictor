@@ -8,6 +8,7 @@ import joblib
 import os
 import io
 import random
+import time
 import warnings
 
 # Suppress sklearn version warnings
@@ -838,7 +839,7 @@ if st.session_state.page in ['home', 'results']:
     
         # Execute prediction only if all business rules pass
         if not has_error:
-            # --- 1. PLAY ONE-SHOT TACTICAL LOCK-IN SFX ---
+            # 1. Inject the lock-in audio
             try:
                 with open("assets/match_start.mp3", "rb") as sfx_file:
                     sfx_b64 = base64.b64encode(sfx_file.read()).decode()
@@ -851,13 +852,13 @@ if st.session_state.page in ['home', 'results']:
                     unsafe_allow_html=True
                 )
             except Exception:
-                pass  # Continues silently if audio file is missing
-            # ---------------------------------------------
-            
+                pass
+        
+            # 2. Run backend calculations
             input_df = build_model_input(selected_map, team_a, team_b, EXPECTED_FEATURES)
             pred_class, probability = predict_match_outcome(active_model, input_df)
             all_comparison_results = predict_all_models(models_dict, input_df)
-    
+        
             st.session_state.prediction_result = {
                 "class": pred_class,
                 "probability": probability,
@@ -866,8 +867,7 @@ if st.session_state.page in ['home', 'results']:
                 "map": selected_map,
                 "all_results": all_comparison_results
             }
-    
-            # Calculate the winner's display probability
+        
             win_prob_val = (probability if pred_class == 1 else (1 - probability)) * 100
             st.session_state.history.append({
                 "Map": selected_map,
@@ -876,7 +876,11 @@ if st.session_state.page in ['home', 'results']:
                 "Team A Draft": ", ".join(team_a).title(),
                 "Team B Draft": ", ".join(team_b).title()
             })
-
+        
+            # 3. Tactical hold so the audio finishes before DOM teardown
+            with st.spinner("Locking in draft parameters..."):
+                time.sleep(2.0)  # Adjust seconds to match your SFX duration
+        
             st.session_state.page = 'results'
             st.rerun()
 
