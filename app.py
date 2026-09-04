@@ -784,19 +784,8 @@ elif st.session_state.page == 'main_app':
                 "Team B Draft": ", ".join(team_b).title()
             })
 
-        st.session_state.page = 'results'
-        st.rerun()
-
 elif st.session_state.page == 'results':
-    # Reconstruct the variables from memory for the results page ---
-    current_map = st.session_state.get("map_choice")
-    team_a = [st.session_state[f"a_slot_{i}"] for i in range(5)]
-    team_b = [st.session_state[f"b_slot_{i}"] for i in range(5)]
-    
-    # 1. Add a back button so the user isn't trapped on the results page
-    if st.button("⬅️ Edit Draft & Map", type="secondary"):
-        st.session_state.page = 'home'
-        st.rerun()
+
     # ============================================================
     # 7. RESULT DISPLAY TABS
     # ============================================================
