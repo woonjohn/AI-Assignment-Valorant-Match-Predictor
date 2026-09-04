@@ -915,7 +915,7 @@ if st.session_state.page in ['home', 'results']:
             })
         
             # 3. Tactical hold to let the audio and VFX play out
-            time.sleep(2.5)
+            time.sleep(2.0)
         
             st.session_state.page = 'results'
             st.rerun()
