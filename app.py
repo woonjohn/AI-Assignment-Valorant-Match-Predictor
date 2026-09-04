@@ -53,7 +53,10 @@ if "map_choice" not in st.session_state:
     st.session_state["map_choice"] = "Ascent"
 
 if 'page' not in st.session_state:
-    st.session_state.page = 'splash'
+    st.session_state.page = 'home'
+
+if st.session_state.page == 'home':
+    set_background("assets/valorant_wallpaper.webp")
     
 # ============================================================
 # 1. PAGE CONFIGURATION
@@ -544,28 +547,7 @@ for team in ['a', 'b']:
             default_idx = i if team == 'a' else i + 5
             st.session_state[f"{team}_slot_{i}"] = AGENTS[default_idx]
 
-# ============================================================
-# 4.5 SPLASH SCREEN (LANDING PAGE)
-# ============================================================
-if st.session_state.page == 'splash':
-    # Inject your background image here
-    set_background("assets/valorant_wallpaper.webp")
-    
-    # Create a nice centered title block with spacing
-    st.markdown("<div style='margin-top: 15vh;'></div>", unsafe_allow_html=True)
-    st.markdown("<h1 style='text-align: center; font-size: 5rem; font-weight: 900; color: white; text-transform: uppercase;'>Valorant Tactical Predictor</h1>", unsafe_allow_html=True)
-    st.markdown("<p style='text-align: center; font-size: 1.5rem; color: #ff4655;'>AI-Powered Pre-Match Draft Analytics</p>", unsafe_allow_html=True)
-    
-    st.markdown("<div style='margin-top: 5vh;'></div>", unsafe_allow_html=True)
-    
-    # Center the enter button
-    col1, col2, col3 = st.columns([1, 1, 1])
-    with col2:
-        if st.button("🚀 INITIATE SYSTEM", type="primary", use_container_width=True):
-            st.session_state.page = 'main_app'
-            st.rerun()
-
-elif st.session_state.page == 'main_app':
+if st.session_state.page in ['home', 'results']:
     # ============================================================
     # 5. MAIN UI HEADER
     # ============================================================
@@ -781,6 +763,17 @@ elif st.session_state.page == 'main_app':
                 "Team B Draft": ", ".join(team_b).title()
             })
 
+            st.session_state.page = 'results'
+            st.rerun()
+
+if st.session_state.page == 'results':
+    
+    # Add a back button so the user can restore the wallpaper background
+    if st.button("⬅️ Clear Prediction & Return to Home", type="secondary"):
+        st.session_state.page = 'home'
+        st.session_state.prediction_result = None
+        st.rerun()
+    
     # ============================================================
     # 7. RESULT DISPLAY TABS
     # ============================================================
