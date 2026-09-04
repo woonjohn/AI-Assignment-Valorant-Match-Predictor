@@ -580,7 +580,7 @@ if st.session_state.page in ['home', 'results']:
     </style>
     
     <div class="val-title-container">
-    <div class="val-title"><img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Valorant_logo.svg" style="height: 0.9em; vertical-align: baseline; margin-right: 8px; filter: brightness(0) saturate(100%) invert(43%) sepia(50%) saturate(5427%) hue-rotate(326deg) brightness(101%) contrast(106%);"> <span>Valorant</span> Tactical Predictor</div>
+    <div class="val-title"><img src="https://upload.wikimedia.org/wikipedia/commons/b/b2/Valorant_logo_-_pink_color_version.svg" style="height: 0.85em; vertical-align: baseline; margin-right: 12px; filter: brightness(0) saturate(100%) invert(43%) sepia(50%) saturate(5427%) hue-rotate(326deg) brightness(101%) contrast(106%);"> <span>Valorant</span> Tactical Predictor</div>
     <div class="val-subtitle">Select the map and drafted agents to forecast the win probability.</div>
     <div style="background-color: rgba(255, 70, 85, 0.1); border-left: 4px solid #ff4655; padding: 12px 16px; margin-top: 15px; border-radius: 4px; font-size: 0.95rem; color: #e5e7eb;">
     <strong>📝 Pre-Match Directive:</strong> This engine evaluates historical VCT composition mathematics. Always factor in your squad's mechanical comfort and prepared set-plays alongside the AI forecast.
