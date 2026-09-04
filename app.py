@@ -74,20 +74,6 @@ if st.session_state.page == 'home':
         pass # If the audio file is missing, the app just silently continues without crashing
     # -------------------------------------
     
-    # Create a nice centered title block with spacing
-    st.markdown("<div style='margin-top: 15vh;'></div>", unsafe_allow_html=True)
-    st.markdown("<h1 style='text-align: center; font-size: 5rem; font-weight: 900; color: white; text-transform: uppercase;'>Valorant Tactical Predictor</h1>", unsafe_allow_html=True)
-    st.markdown("<p style='text-align: center; font-size: 1.5rem; color: #ff4655;'>AI-Powered Pre-Match Draft Analytics</p>", unsafe_allow_html=True)
-    
-    st.markdown("<div style='margin-top: 5vh;'></div>", unsafe_allow_html=True)
-    
-    # Center the enter button
-    col1, col2, col3 = st.columns([1, 1, 1])
-    with col2:
-        if st.button("🚀 INITIATE SYSTEM", type="primary", use_container_width=True):
-            st.session_state.page = 'home'
-            st.rerun()
-    
 # ============================================================
 # 1. PAGE CONFIGURATION
 # ============================================================
