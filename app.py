@@ -58,20 +58,17 @@ if 'page' not in st.session_state:
 if st.session_state.page == 'home':
     set_background("assets/valorant_wallpaper.webp")
 
-    # --- NEW: INJECT BACKGROUND MUSIC ---
+    # --- NATIVE BACKGROUND MUSIC PLAYER ---
+    st.markdown("<div style='margin-top: 2vh; display: flex; justify-content: center;'>", unsafe_allow_html=True)
+    
+    # The native Streamlit audio widget. (Add autoplay=True if you are using Streamlit version 1.33+)
     try:
-        with open("assets/die_for_you.mp3", "rb") as audio_file:
-            audio_base64 = base64.b64encode(audio_file.read()).decode()
-            
-            # The HTML audio tag with autoplay and loop enabled, hidden from view
-            audio_html = f"""
-            <audio autoplay loop style="display:none;">
-                <source src="data:audio/mp3;base64,{audio_base64}" type="audio/mp3">
-            </audio>
-            """
-            st.markdown(audio_html, unsafe_allow_html=True)
+        st.audio("assets/die_for_you.mp3", format="audio/mpeg", autoplay=True)
+        st.caption("🎧 Click play to initiate VCT Theme (Die For You - Grabbitz)")
     except Exception:
-        pass # If the audio file is missing, the app just silently continues without crashing
+        pass # Silently skip if the file isn't found
+        
+    st.markdown("</div>", unsafe_allow_html=True)
     # -------------------------------------
     
 # ============================================================
