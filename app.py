@@ -886,17 +886,18 @@ if st.session_state.page in ['home', 'results']:
 
 if st.session_state.page == 'results':
 
-    # --- DYNAMIC MAP BACKGROUND ---
-    # Grab the map that was predicted and format it to match your image file names
-    predicted_map = st.session_state.prediction_result['map'] if st.session_state.prediction_result else current_map
-    map_bg_path = f"assets/banners/Loading_Screen_{predicted_map.capitalize()}.webp"
+# --- DYNAMIC MAP BACKGROUND FOR RESULTS ONLY ---
+    # Fetch the live dropdown selection so it updates the millisecond you change it
+    live_map = st.session_state.get("map_choice", "Ascent")
+    map_bg_path = f"assets/banners/Loading_Screen_{live_map.capitalize()}.webp"
     
     try:
         set_background(map_bg_path)
     except Exception:
-        pass # If a specific map banner is missing, it safely falls back to standard dark mode
-    # ------------------------------
-    
+        # Fallback to default wallpaper if the specific map banner is missing
+        set_background("assets/valorant_wallpaper.webp")
+    # -----------------------------------------------
+
     # Add a back button so the user can restore the wallpaper background
     if st.button("⬅️ Clear Prediction & Return to Home", type="secondary"):
         st.session_state.page = 'home'
