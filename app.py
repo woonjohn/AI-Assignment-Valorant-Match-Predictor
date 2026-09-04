@@ -57,6 +57,36 @@ if 'page' not in st.session_state:
 
 if st.session_state.page == 'home':
     set_background("assets/valorant_wallpaper.webp")
+
+    # --- NEW: INJECT BACKGROUND MUSIC ---
+    try:
+        with open("assets/die_for_you.mp3", "rb") as audio_file:
+            audio_base64 = base64.b64encode(audio_file.read()).decode()
+            
+            # The HTML audio tag with autoplay and loop enabled, hidden from view
+            audio_html = f"""
+            <audio autoplay loop style="display:none;">
+                <source src="data:audio/mp3;base64,{audio_base64}" type="audio/mp3">
+            </audio>
+            """
+            st.markdown(audio_html, unsafe_allow_html=True)
+    except Exception:
+        pass # If the audio file is missing, the app just silently continues without crashing
+    # -------------------------------------
+    
+    # Create a nice centered title block with spacing
+    st.markdown("<div style='margin-top: 15vh;'></div>", unsafe_allow_html=True)
+    st.markdown("<h1 style='text-align: center; font-size: 5rem; font-weight: 900; color: white; text-transform: uppercase;'>Valorant Tactical Predictor</h1>", unsafe_allow_html=True)
+    st.markdown("<p style='text-align: center; font-size: 1.5rem; color: #ff4655;'>AI-Powered Pre-Match Draft Analytics</p>", unsafe_allow_html=True)
+    
+    st.markdown("<div style='margin-top: 5vh;'></div>", unsafe_allow_html=True)
+    
+    # Center the enter button
+    col1, col2, col3 = st.columns([1, 1, 1])
+    with col2:
+        if st.button("🚀 INITIATE SYSTEM", type="primary", use_container_width=True):
+            st.session_state.page = 'home'
+            st.rerun()
     
 # ============================================================
 # 1. PAGE CONFIGURATION
