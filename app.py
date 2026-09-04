@@ -552,13 +552,11 @@ with st.sidebar.expander("🎵 Tactical Audio (BGM)", expanded=False):
         with open("assets/die_for_you.mp3", "rb") as audio_file:
             audio_b64 = base64.b64encode(audio_file.read()).decode()
 
-        # Custom-styled audio player tailored for sidebar width with volume preset to 30%
         custom_audio_player = f"""
         <style>
             .audio-container {{
                 display: flex;
                 flex-direction: column;
-                gap: 8px;
                 width: 100%;
                 margin-top: 4px;
             }}
@@ -566,11 +564,6 @@ with st.sidebar.expander("🎵 Tactical Audio (BGM)", expanded=False):
                 width: 100% !important;
                 height: 38px;
                 border-radius: 8px;
-            }}
-            /* Force WebKit browsers to prioritize the scrub bar over extra popups */
-            audio.vct-custom-player::-webkit-media-controls-enclosure {{
-                width: 100%;
-                max-width: 100%;
             }}
             audio.vct-custom-player::-webkit-media-controls-timeline {{
                 min-width: 90px !important;
@@ -580,18 +573,34 @@ with st.sidebar.expander("🎵 Tactical Audio (BGM)", expanded=False):
         </style>
 
         <div class="audio-container">
-            <audio id="vct_player" class="vct-custom-player" controls loop>
+            <audio id="vct_player" class="vct-custom-player" controls loop preload="metadata">
                 <source src="data:audio/mp3;base64,{audio_b64}" type="audio/mp3">
             </audio>
         </div>
 
         <script>
             (function() {{
-                var audio = document.getElementById("vct_player");
-                if (audio) {{
-                    // Set default volume strictly to 30%
-                    audio.volume = 0.3;
-                }}
+                const audio = document.getElementById("vct_player");
+                if (!audio) return;
+
+                const targetVolume = 0.3;
+
+                // 1. Set immediately
+                audio.volume = targetVolume;
+
+                // 2. Enforce as soon as metadata/media loads
+                audio.addEventListener("loadedmetadata", function() {{
+                    audio.volume = targetVolume;
+                }});
+
+                // 3. Enforce on play in case browser resets volume to 1.0 on user gesture
+                let hasDefaulted = false;
+                audio.addEventListener("play", function() {{
+                    if (!hasDefaulted) {{
+                        audio.volume = targetVolume;
+                        hasDefaulted = true;
+                    }}
+                }});
             }})();
         </script>
         """
