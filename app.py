@@ -63,7 +63,7 @@ if st.session_state.page == 'home':
 # ============================================================
 st.set_page_config(
     page_title="Valorant Tactical Predictor",
-    page_icon="https://upload.wikimedia.org/wikipedia/commons/4/44/Valorant_logo.svg",
+    page_icon="https://upload.wikimedia.org/wikipedia/commons/b/b2/Valorant_logo_-_pink_color_version.svg",
     layout="wide",
 )
 
