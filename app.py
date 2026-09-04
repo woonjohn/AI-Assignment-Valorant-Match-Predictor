@@ -63,7 +63,7 @@ if st.session_state.page == 'home':
 # ============================================================
 st.set_page_config(
     page_title="Valorant Tactical Predictor",
-    page_icon="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Valorant_logo_-_pink_color_version.svg/120px-Valorant_logo_-_pink_color_version.svg.png",
+    page_icon="assets/valorant_logo.png",
     layout="wide",
 )
 
@@ -551,36 +551,45 @@ if st.session_state.page in ['home', 'results']:
     # ============================================================
     # 5. MAIN UI HEADER
     # ============================================================
-    st.markdown("""
+    
+    # 1. Read and encode your local logo file
+    with open("assets/valorant_logo.png", "rb") as logo_file:
+        logo_base64 = base64.b64encode(logo_file.read()).decode()
+
+    # 2. Inject it directly into the HTML using the data URI
+    st.markdown(f"""
     <style>
-    .val-title-container {
+    .val-title-container {{
         padding-top: 1rem;
         padding-bottom: 1rem;
-    }
-    .val-title {
+    }}
+    .val-title {{
         font-size: 3.2rem;
         font-weight: 900;
         text-transform: uppercase;
         letter-spacing: 1.5px;
         margin-bottom: 0px;
         line-height: 1.2;
-    }
-    .val-title span {
+    }}
+    .val-title span {{
         background: linear-gradient(90deg, #ff4655 0%, #ff7c87 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-    }
-    .val-subtitle {
+    }}
+    .val-subtitle {{
         font-size: 1.1rem;
         color: #9ca3af;
         margin-top: 5px;
         margin-bottom: 15px;
         font-weight: 400;
-    }
+    }}
     </style>
     
     <div class="val-title-container">
-    <div class="val-title"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Valorant_logo_-_pink_color_version.svg/120px-Valorant_logo_-_pink_color_version.svg.png" style="height: 0.85em; vertical-align: baseline; margin-right: 12px; filter: brightness(0) saturate(100%) invert(43%) sepia(50%) saturate(5427%) hue-rotate(326deg) brightness(101%) contrast(106%);"> <span>Valorant</span> Tactical Predictor</div>
+    <div class="val-title">
+        <img src="data:image/png;base64,{logo_base64}" style="height: 0.85em; vertical-align: baseline; margin-right: 12px; filter: brightness(0) saturate(100%) invert(43%) sepia(50%) saturate(5427%) hue-rotate(326deg) brightness(101%) contrast(106%);"> 
+        <span>Valorant</span> Tactical Predictor
+    </div>
     <div class="val-subtitle">Select the map and drafted agents to forecast the win probability.</div>
     <div style="background-color: rgba(255, 70, 85, 0.1); border-left: 4px solid #ff4655; padding: 12px 16px; margin-top: 15px; border-radius: 4px; font-size: 0.95rem; color: #e5e7eb;">
     <strong>📝 Pre-Match Directive:</strong> This engine evaluates historical VCT composition mathematics. Always factor in your squad's mechanical comfort and prepared set-plays alongside the AI forecast.
