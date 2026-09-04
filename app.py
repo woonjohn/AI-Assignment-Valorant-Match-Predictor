@@ -839,22 +839,59 @@ if st.session_state.page in ['home', 'results']:
     
         # Execute prediction only if all business rules pass
         if not has_error:
-            # 1. Inject the lock-in audio
+            # 1. INJECT CINEMATIC "MATCH FOUND" VFX & AUDIO OVERLAY
             try:
                 with open("assets/match_start.mp3", "rb") as sfx_file:
                     sfx_b64 = base64.b64encode(sfx_file.read()).decode()
-                st.markdown(
-                    f"""
+                
+                vfx_html = f"""
+                <style>
+                @keyframes match-found-pulse {{
+                    0% {{ transform: scale(1); text-shadow: 0 0 20px #ff4655, 0 0 40px #ff4655; opacity: 0.9; }}
+                    50% {{ transform: scale(1.05); text-shadow: 0 0 30px #00ffcc, 0 0 60px #00ffcc; opacity: 1; }}
+                    100% {{ transform: scale(1); text-shadow: 0 0 20px #ff4655, 0 0 40px #ff4655; opacity: 0.9; }}
+                }}
+                .vfx-overlay {{
+                    position: fixed;
+                    top: 0; left: 0; width: 100vw; height: 100vh;
+                    background: rgba(15, 25, 35, 0.92);
+                    z-index: 999999;
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                    align-items: center;
+                    backdrop-filter: blur(8px);
+                }}
+                .vfx-text {{
+                    font-size: 6rem;
+                    font-weight: 900;
+                    color: white;
+                    letter-spacing: 10px;
+                    text-transform: uppercase;
+                    animation: match-found-pulse 0.8s infinite;
+                    text-align: center;
+                }}
+                .vfx-subtext {{
+                    color: #9ca3af;
+                    font-size: 1.5rem;
+                    margin-top: 15px;
+                    letter-spacing: 3px;
+                }}
+                </style>
+                
+                <div class="vfx-overlay">
+                    <div class="vfx-text">MATCH FOUND</div>
+                    <div class="vfx-subtext">LOCKING IN TACTICAL FORECAST...</div>
                     <audio autoplay style="display:none;">
                         <source src="data:audio/mp3;base64,{sfx_b64}" type="audio/mp3">
                     </audio>
-                    """,
-                    unsafe_allow_html=True
-                )
+                </div>
+                """
+                st.markdown(vfx_html, unsafe_allow_html=True)
             except Exception:
-                pass
-        
-            # 2. Run backend calculations
+                pass # Falls back gracefully if audio is missing
+
+            # 2. Run backend calculations while the overlay is covering the screen
             input_df = build_model_input(selected_map, team_a, team_b, EXPECTED_FEATURES)
             pred_class, probability = predict_match_outcome(active_model, input_df)
             all_comparison_results = predict_all_models(models_dict, input_df)
@@ -877,9 +914,8 @@ if st.session_state.page in ['home', 'results']:
                 "Team B Draft": ", ".join(team_b).title()
             })
         
-            # 3. Tactical hold so the audio finishes before DOM teardown
-            with st.spinner("Locking in draft parameters..."):
-                time.sleep(2.0)  # Adjust seconds to match your SFX duration
+            # 3. Tactical hold to let the audio and VFX play out
+            time.sleep(2.5)
         
             st.session_state.page = 'results'
             st.rerun()
