@@ -767,6 +767,11 @@ if st.session_state.page == 'home':
         st.rerun()
 
 elif st.session_state.page == 'results':
+    # Reconstruct the variables from memory for the results page ---
+    current_map = st.session_state.get("map_choice")
+    team_a = [st.session_state[f"a_slot_{i}"] for i in range(5)]
+    team_b = [st.session_state[f"b_slot_{i}"] for i in range(5)]
+    
     # 1. Add a back button so the user isn't trapped on the results page
     if st.button("⬅️ Edit Draft & Map", type="secondary"):
         st.session_state.page = 'home'
