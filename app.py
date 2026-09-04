@@ -549,7 +549,7 @@ for team in ['a', 'b']:
 # ============================================================
 if st.session_state.page == 'splash':
     # Inject your background image here
-    set_background("assets/banners/valorant_wallpaper.webp")
+    set_background("assets/valorant_wallpaper.webp")
     
     # Create a nice centered title block with spacing
     st.markdown("<div style='margin-top: 15vh;'></div>", unsafe_allow_html=True)
