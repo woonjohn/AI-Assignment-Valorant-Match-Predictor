@@ -549,7 +549,54 @@ active_model = models_dict.get(selected_model_name)
 with st.sidebar.expander("🎵 Tactical Audio (BGM)", expanded=False):
     st.caption("VCT Champions Anthem — *Die For You* (Grabbitz)")
     try:
-        st.audio("assets/die_for_you.mp3", format="audio/mp3", loop=True)
+        with open("assets/die_for_you.mp3", "rb") as audio_file:
+            audio_b64 = base64.b64encode(audio_file.read()).decode()
+
+        # Custom-styled audio player tailored for sidebar width with volume preset to 30%
+        custom_audio_player = f"""
+        <style>
+            .audio-container {{
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                width: 100%;
+                margin-top: 4px;
+            }}
+            audio.vct-custom-player {{
+                width: 100% !important;
+                height: 38px;
+                border-radius: 8px;
+            }}
+            /* Force WebKit browsers to prioritize the scrub bar over extra popups */
+            audio.vct-custom-player::-webkit-media-controls-enclosure {{
+                width: 100%;
+                max-width: 100%;
+            }}
+            audio.vct-custom-player::-webkit-media-controls-timeline {{
+                min-width: 90px !important;
+                padding-left: 2px;
+                padding-right: 2px;
+            }}
+        </style>
+
+        <div class="audio-container">
+            <audio id="vct_player" class="vct-custom-player" controls loop>
+                <source src="data:audio/mp3;base64,{audio_b64}" type="audio/mp3">
+            </audio>
+        </div>
+
+        <script>
+            (function() {{
+                var audio = document.getElementById("vct_player");
+                if (audio) {{
+                    // Set default volume strictly to 30%
+                    audio.volume = 0.3;
+                }}
+            }})();
+        </script>
+        """
+        st.markdown(custom_audio_player, unsafe_allow_html=True)
+
     except Exception:
         st.caption("⚠️ Audio file `assets/die_for_you.mp3` not found.")
 
