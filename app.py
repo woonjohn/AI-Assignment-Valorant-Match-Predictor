@@ -56,7 +56,7 @@ if 'page' not in st.session_state:
     st.session_state.page = 'home'
 
 if st.session_state.page == 'home':
-    set_background("assets/banners/your_cool_valorant_wallpaper.webp")
+    set_background("assets/valorant_wallpaper.webp")
 
 # ============================================================
 # 1. PAGE CONFIGURATION
