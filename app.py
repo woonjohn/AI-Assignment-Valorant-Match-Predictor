@@ -1,6 +1,7 @@
 from PIL import Image
 from streamlit_image_select import image_select
 import streamlit as st
+import streamlit.components.v1 as components
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
@@ -60,23 +61,60 @@ if st.session_state.page == 'home':
 
     # --- INVISIBLE BACKGROUND MUSIC HACK ---
     try:
-        # Fallback to 0.3 if the slider hasn't initialized yet
-        vol = st.session_state.get("bgm_vol_setting", 0.3)
-        if 'bgm_volume' in locals():
-            vol = bgm_volume
-            
         with open("assets/die_for_you.mp3", "rb") as audio_file:
             audio_base64 = base64.b64encode(audio_file.read()).decode()
-            
-            # The HTML audio tag with autoplay and loop enabled, but display:none hides it!
-            audio_html = f"""
-            <audio autoplay loop style="display:none;">
-                <source src="data:audio/mp3;base64,{audio_base64}" type="audio/mp3">
-            </audio>
-            """
-            st.markdown(audio_html, unsafe_allow_html=True)
-    except Exception:
-        pass 
+    
+        # Determine volume (fallback safely)
+        vol = bgm_volume if "bgm_volume" in locals() else 0.3
+    
+        audio_component = f"""
+        <audio id="vct_bgm" loop>
+            <source src="data:audio/mp3;base64,{audio_base64}" type="audio/mp3">
+        </audio>
+    
+        <script>
+            const audio = document.getElementById('vct_bgm');
+            audio.volume = {vol};
+    
+            function startAudio() {{
+                if (audio.paused) {{
+                    audio.play().then(() => {{
+                        // Remove listeners once playback successfully begins
+                        window.removeEventListener('click', startAudio);
+                        window.removeEventListener('keydown', startAudio);
+                        if (window.parent) {{
+                            window.parent.removeEventListener('click', startAudio);
+                            window.parent.removeEventListener('keydown', startAudio);
+                        }}
+                    }}).catch(err => {{
+                        console.log("Autoplay waiting for user gesture:", err);
+                    }});
+                }}
+            }}
+    
+            // 1. Try immediate playback (in case browser already has permission)
+            startAudio();
+    
+            // 2. Attach listeners to the iframe window
+            window.addEventListener('click', startAudio);
+            window.addEventListener('keydown', startAudio);
+    
+            // 3. Attach listeners to the Streamlit parent document where the user actually clicks
+            try {{
+                if (window.parent && window.parent.document) {{
+                    window.parent.document.addEventListener('click', startAudio);
+                    window.parent.document.addEventListener('keydown', startAudio);
+                }}
+            }} catch(e) {{
+                // Handle cross-origin if framed externally
+            }}
+        </script>
+        """
+        # Render with 0 height so it remains invisible
+        components.html(audio_component, height=0, width=0)
+    
+    except Exception as e:
+        pass
     # ---------------------------------------
     
 # ============================================================
