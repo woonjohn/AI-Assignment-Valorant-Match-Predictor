@@ -838,6 +838,22 @@ if st.session_state.page in ['home', 'results']:
     
         # Execute prediction only if all business rules pass
         if not has_error:
+            # --- 1. PLAY ONE-SHOT TACTICAL LOCK-IN SFX ---
+            try:
+                with open("assets/match_start.mp3", "rb") as sfx_file:
+                    sfx_b64 = base64.b64encode(sfx_file.read()).decode()
+                st.markdown(
+                    f"""
+                    <audio autoplay style="display:none;">
+                        <source src="data:audio/mp3;base64,{sfx_b64}" type="audio/mp3">
+                    </audio>
+                    """,
+                    unsafe_allow_html=True
+                )
+            except Exception:
+                pass  # Continues silently if audio file is missing
+            # ---------------------------------------------
+            
             input_df = build_model_input(selected_map, team_a, team_b, EXPECTED_FEATURES)
             pred_class, probability = predict_match_outcome(active_model, input_df)
             all_comparison_results = predict_all_models(models_dict, input_df)
