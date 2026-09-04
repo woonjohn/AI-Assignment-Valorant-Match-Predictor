@@ -626,6 +626,9 @@ if st.session_state.page in ['home', 'results']:
         <span>Valorant</span> Tactical Predictor
     </div>
     <div class="val-subtitle">Select the map and drafted agents to forecast the win probability.</div>
+    <div style="font-size: 0.8rem; color: #6b7280; margin-top: -8px; margin-bottom: 10px;">
+        🎧 <i>Click anywhere to initialize audio</i>
+    </div>
     <div style="background-color: rgba(255, 70, 85, 0.1); border-left: 4px solid #ff4655; padding: 12px 16px; margin-top: 15px; border-radius: 4px; font-size: 0.95rem; color: #e5e7eb;">
     <strong>📝 Pre-Match Directive:</strong> This engine evaluates historical VCT composition mathematics. Always factor in your squad's mechanical comfort and prepared set-plays alongside the AI forecast.
     </div>
