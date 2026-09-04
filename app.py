@@ -1,7 +1,6 @@
 from PIL import Image
 from streamlit_image_select import image_select
 import streamlit as st
-import streamlit.components.v1 as components
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
@@ -58,64 +57,6 @@ if 'page' not in st.session_state:
 
 if st.session_state.page == 'home':
     set_background("assets/valorant_wallpaper.webp")
-
-    # --- INVISIBLE BACKGROUND MUSIC HACK ---
-    try:
-        with open("assets/die_for_you.mp3", "rb") as audio_file:
-            audio_base64 = base64.b64encode(audio_file.read()).decode()
-    
-        # Determine volume (fallback safely)
-        vol = bgm_volume if "bgm_volume" in locals() else 0.3
-    
-        audio_component = f"""
-        <audio id="vct_bgm" loop>
-            <source src="data:audio/mp3;base64,{audio_base64}" type="audio/mp3">
-        </audio>
-    
-        <script>
-            const audio = document.getElementById('vct_bgm');
-            audio.volume = {vol};
-    
-            function startAudio() {{
-                if (audio.paused) {{
-                    audio.play().then(() => {{
-                        // Remove listeners once playback successfully begins
-                        window.removeEventListener('click', startAudio);
-                        window.removeEventListener('keydown', startAudio);
-                        if (window.parent) {{
-                            window.parent.removeEventListener('click', startAudio);
-                            window.parent.removeEventListener('keydown', startAudio);
-                        }}
-                    }}).catch(err => {{
-                        console.log("Autoplay waiting for user gesture:", err);
-                    }});
-                }}
-            }}
-    
-            // 1. Try immediate playback (in case browser already has permission)
-            startAudio();
-    
-            // 2. Attach listeners to the iframe window
-            window.addEventListener('click', startAudio);
-            window.addEventListener('keydown', startAudio);
-    
-            // 3. Attach listeners to the Streamlit parent document where the user actually clicks
-            try {{
-                if (window.parent && window.parent.document) {{
-                    window.parent.document.addEventListener('click', startAudio);
-                    window.parent.document.addEventListener('keydown', startAudio);
-                }}
-            }} catch(e) {{
-                // Handle cross-origin if framed externally
-            }}
-        </script>
-        """
-        # Render with 0 height so it remains invisible
-        components.html(audio_component, height=0, width=0)
-    
-    except Exception as e:
-        pass
-    # ---------------------------------------
     
 # ============================================================
 # 1. PAGE CONFIGURATION
@@ -593,9 +534,6 @@ def recommend_optimal_agent(team_key, current_draft, opposing_draft, selected_ma
 # ============================================================
 st.sidebar.header("⚙️ Model Settings")
 
-# Audio Volume Control (0% to 100%, defaults to 30% so it doesn't blast ears)
-bgm_volume = st.sidebar.slider("🔊 BGM Volume", min_value=0, max_value=100, value=30, step=5) / 100.0
-
 model_options = list(models_dict.keys())
 
 # Safely find the index of Logistic Regression (fallback to 0 if the exact name changes)
@@ -606,6 +544,16 @@ except ValueError:
 
 selected_model_name = st.sidebar.selectbox("Active Prediction Engine:", model_options, index=default_idx)
 active_model = models_dict.get(selected_model_name)
+
+# --- COLLAPSIBLE VCT AUDIO CONTROLLER ---
+with st.sidebar.expander("🎵 Tactical Audio (BGM)", expanded=False):
+    st.caption("VCT Champions Anthem — *Die For You* (Grabbitz)")
+    try:
+        st.audio("assets/die_for_you.mp3", format="audio/mp3", loop=True)
+    except Exception:
+        st.caption("⚠️ Audio file `assets/die_for_you.mp3` not found.")
+
+st.sidebar.divider()
 
 if "prediction_result" not in st.session_state:
     st.session_state.prediction_result = None
@@ -674,7 +622,7 @@ if st.session_state.page in ['home', 'results']:
     </div>
     <div class="val-subtitle">Select the map and drafted agents to forecast the win probability.</div>
     <div style="font-size: 0.8rem; color: #6b7280; margin-top: -8px; margin-bottom: 10px;">
-        🎧 <i>Click anywhere to initialize audio</i>
+        🎧 <i>Music controls available in the sidebar</i>
     </div>
     <div style="background-color: rgba(255, 70, 85, 0.1); border-left: 4px solid #ff4655; padding: 12px 16px; margin-top: 15px; border-radius: 4px; font-size: 0.95rem; color: #e5e7eb;">
     <strong>📝 Pre-Match Directive:</strong> This engine evaluates historical VCT composition mathematics. Always factor in your squad's mechanical comfort and prepared set-plays alongside the AI forecast.
