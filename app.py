@@ -60,6 +60,11 @@ if st.session_state.page == 'home':
 
     # --- INVISIBLE BACKGROUND MUSIC HACK ---
     try:
+        # Fallback to 0.3 if the slider hasn't initialized yet
+        vol = st.session_state.get("bgm_vol_setting", 0.3)
+        if 'bgm_volume' in locals():
+            vol = bgm_volume
+            
         with open("assets/die_for_you.mp3", "rb") as audio_file:
             audio_base64 = base64.b64encode(audio_file.read()).decode()
             
@@ -549,6 +554,10 @@ def recommend_optimal_agent(team_key, current_draft, opposing_draft, selected_ma
 # 4. SIDEBAR & CONTROLS
 # ============================================================
 st.sidebar.header("⚙️ Model Settings")
+
+# Audio Volume Control (0% to 100%, defaults to 30% so it doesn't blast ears)
+bgm_volume = st.sidebar.slider("🔊 BGM Volume", min_value=0, max_value=100, value=30, step=5) / 100.0
+
 model_options = list(models_dict.keys())
 
 # Safely find the index of Logistic Regression (fallback to 0 if the exact name changes)
