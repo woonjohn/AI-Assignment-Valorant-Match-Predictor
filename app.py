@@ -54,10 +54,7 @@ if "map_choice" not in st.session_state:
 
 if 'page' not in st.session_state:
     st.session_state.page = 'splash'
-
-if st.session_state.page == 'home':
-    set_background("assets/valorant_wallpaper.webp")
-
+    
 # ============================================================
 # 1. PAGE CONFIGURATION
 # ============================================================
@@ -783,8 +780,6 @@ elif st.session_state.page == 'main_app':
                 "Team A Draft": ", ".join(team_a).title(),
                 "Team B Draft": ", ".join(team_b).title()
             })
-
-elif st.session_state.page == 'results':
 
     # ============================================================
     # 7. RESULT DISPLAY TABS
