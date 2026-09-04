@@ -61,9 +61,20 @@ if st.session_state.page == 'home':
 # ============================================================
 # 1. PAGE CONFIGURATION
 # ============================================================
+def get_cropped_icon(img_path):
+    """Trims transparent borders so the icon fits tightly."""
+    try:
+        im = Image.open(img_path)
+        bbox = im.getbbox()
+        return im.crop(bbox) if bbox else im
+    except Exception:
+        return "🎮"
+
+tight_icon = get_cropped_icon("assets/valorant_logo.png")
+
 st.set_page_config(
     page_title="Valorant Tactical Predictor",
-    page_icon="assets/valorant_logo.png",
+    page_icon=tight_icon,
     layout="wide",
 )
 
@@ -552,9 +563,17 @@ if st.session_state.page in ['home', 'results']:
     # 5. MAIN UI HEADER
     # ============================================================
     
-    # 1. Read and encode your local logo file
-    with open("assets/valorant_logo.png", "rb") as logo_file:
-        logo_base64 = base64.b64encode(logo_file.read()).decode()
+    # 1. Auto-crop transparent borders and convert to base64
+    try:
+        raw_logo = Image.open("assets/valorant_logo.png")
+        bbox = raw_logo.getbbox()
+        cropped_logo = raw_logo.crop(bbox) if bbox else raw_logo
+        
+        buffer = io.BytesIO()
+        cropped_logo.save(buffer, format="PNG")
+        logo_base64 = base64.b64encode(buffer.getvalue()).decode()
+    except Exception:
+        logo_base64 = ""
 
     # 2. Inject it directly into the HTML using the data URI
     st.markdown(f"""
@@ -587,7 +606,7 @@ if st.session_state.page in ['home', 'results']:
     
     <div class="val-title-container">
     <div class="val-title">
-        <img src="data:image/png;base64,{logo_base64}" style="height: 0.85em; vertical-align: baseline; margin-right: 12px; filter: brightness(0) saturate(100%) invert(43%) sepia(50%) saturate(5427%) hue-rotate(326deg) brightness(101%) contrast(106%);"> 
+        <img src="data:image/png;base64,{logo_base64}" style="height: 0.85em; vertical-align: -0.05em; margin-right: 12px; filter: brightness(0) saturate(100%) invert(43%) sepia(50%) saturate(5427%) hue-rotate(326deg) brightness(101%) contrast(106%);"> 
         <span>Valorant</span> Tactical Predictor
     </div>
     <div class="val-subtitle">Select the map and drafted agents to forecast the win probability.</div>
