@@ -49,9 +49,14 @@ for i in range(5):
     if f"b_slot_{i}" not in st.session_state:
         st.session_state[f"b_slot_{i}"] = default_team_b[i]
 
-# Set a standard default map
-if "map_choice" not in st.session_state:
+# Set a standard default map (Protected against st.rerun garbage collection)
+if "map_choice" in st.session_state:
+    st.session_state["safe_map_choice"] = st.session_state["map_choice"]
+elif "safe_map_choice" in st.session_state:
+    st.session_state["map_choice"] = st.session_state["safe_map_choice"]
+else:
     st.session_state["map_choice"] = "Ascent"
+    st.session_state["safe_map_choice"] = "Ascent"
 
 if 'page' not in st.session_state:
     st.session_state.page = 'home'
